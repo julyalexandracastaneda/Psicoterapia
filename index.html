@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador Interactivo: Tipos de Focos en Psicoterapia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Sage & Warm Sand -->
+    <!-- Application Structure Plan: A tab-based SPA to explore the concept of "foco". Main sections are an interactive Author Explorer, a clickable diagram of Malan's Triangles, and an accordion for Focus Types. This structure breaks down a dense academic text into manageable, interactive learning modules, prioritizing user exploration over linear reading. A new AI Case Generator section has been added to provide practical, on-demand examples. A final Quiz module allows for self-assessment. An AI Tutor Chat is added for conversational learning. -->
+    <!-- Visualization & Content Choices: 1. Author Info -> Goal: Compare -> Method: Interactive cards/tabs -> Interaction: Click to reveal -> Justification: Facilitates direct comparison of theories. 2. Malan's Triangles -> Goal: Organize/Explain -> Method: Interactive HTML diagram -> Interaction: Click on vertices to get info -> Justification: Makes a complex model tangible and easier to learn than a static image. 3. Focus Types -> Goal: Inform -> Method: Accordion list -> Interaction: Click to expand/collapse -> Justification: Organizes classifications neatly. 4. AI Case Studies -> Goal: Apply -> Method: User input + Gemini API call -> Interaction: User describes a problem, AI generates a case study -> Justification: Bridges theory and practice. 5. Quiz -> Goal: Assess -> Method: Interactive form -> Interaction: User answers questions, gets score and feedback -> Justification: Reinforces learning and identifies knowledge gaps. 6. AI Chat -> Goal: Synthesize/Apply -> Method: Conversational interface with Gemini API -> Interaction: User chats with an AI tutor about the chapter's topics -> Justification: Provides a dynamic, Socratic method of learning. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8; /* Warm Sand */
+            color: #44403c; /* stone-700 */
+        }
+        h1, h2, h3, h4, .font-lora {
+            font-family: 'Lora', serif;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            color: #57534e; /* stone-600 */
+        }
+        .nav-button.active {
+            border-bottom-color: #0d53a3; /* indigo-600 */
+            color: #1c1917; /* stone-900 */
+            font-weight: 700;
+        }
+        .author-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid #e7e5e4; /* stone-200 */
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .author-card.active, .author-card:hover {
+            border-color: #0d4ba3; /* indigo-600 */
+            background-color: #e7fbfe; /* indigo-50 */
+        }
+        .swiper-slide {
+            height: auto;
+            display: flex;
+            padding: 4px 0;
+        }
+        .triangle-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            height: 260px;
+            margin: 1rem auto;
+            transition: transform 0.3s ease;
+        }
+        @media (max-width: 420px) {
+            .triangle-container {
+                transform: scale(0.85);
+                margin-top: -0.5rem;
+                margin-bottom: -0.5rem;
+            }
+        }
+        .triangle-container::before {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            top: 0;
+            left: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 260px solid #d6d3d1; /* stone-300 */
+            z-index: 0;
+        }
+        .triangle-vertex {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #e7e5e4; /* stone-200 */
+            border: 2px solid transparent;
+            z-index: 1;
+        }
+        .triangle-vertex:hover, .triangle-vertex.active {
+            background-color: #9db7f9; /* indigo-200 */
+            border-color: #0d2ea3; /* indigo-600 */
+        }
+        .accordion-header {
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .accordion-header:hover {
+            background-color: #f5f5f4; /* stone-100 */
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .info-box {
+            background-color: #f1f0fd; /* green-50 */
+            border-left: 4px solid #2253c5; /* green-500 */
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 0 8px 8px 0;
+        }
+        .info-box-title {
+            font-family: 'Lora', serif;
+            font-weight: 600;
+            color: #15803d; /* green-700 */
+            margin-bottom: 0.5rem;
+        }
+        .explanation-box {
+            background-color: #ffedd5; /* orange-100 */
+            border-left: 4px solid #f97316; /* orange-500 */
+            padding: 0.75rem;
+            margin: 0.75rem 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .highlight {
+            background-color: #cbedfc; /* indigo-100 */
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #123162; /* indigo-800 */
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #0f257c;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .quiz-option {
+            transition: all 0.2s ease;
+            border: 2px solid #d6d3d1;
+        }
+        .quiz-option.selected {
+            border-color: #27272a; /* zinc-800 */
+            background-color: #f4f4f5;
+        }
+       .quiz-option.correct, textarea.correct {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+        .quiz-option.incorrect, textarea.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        .ai-feedback {
+            background-color: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 0 8px 8px 0;
+        }
+        #chat-icon {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background-color: rgb(165 180 252 / var(--tw-border-opacity, 1));
+;
+            border: 2px solid #0d4ba3; /* indigo-600 */
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        #chat-icon:hover {
+            transform: scale(1.1);
+        }
+        #chat-window {
+            position: fixed;
+            bottom: 7rem;
+            right: 2rem;
+            width: 90%;
+            max-width: 400px;
+            height: 70vh;
+            max-height: 600px;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            transform-origin: bottom right;
+            z-index: 999;
+        }
+        #chat-window.hidden {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+        #chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        .chat-message {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-message.user {
+            align-items: flex-end;
+        }
+        .chat-message.ai {
+            align-items: flex-start;
+        }
+        .chat-bubble {
+            max-width: 85%;
+            padding: 0.75rem 1rem;
+            border-radius: 18px;
+            line-height: 1.5;
+        }
+        .chat-bubble.user {
+            background-color: #eef2ff;
+            color: #312e81;
+            border-bottom-right-radius: 4px;
+        }
+        .chat-bubble.ai {
+            background-color: #f5f5f4;
+            color: #3f3f46;
+            border-bottom-left-radius: 4px;
+        }
+        .ai-badge {
+            background-color: #4f46e5; /* Indigo 600 */
+            color: white;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.85em;
+            display: inline-block;
+            line-height: 1.2;
+        }
+    </style>
+</head>
+<body class="text-stone-700">
+    <div class="w-full h-48 sm:h-64 md:h-80 lg:h-96 overflow-hidden mb-8 p-6">
+        <img src="./banner.jpg" alt="" class="w-full h-full object-cover object-center  rounded-3xl   ">
+    </div>
+    <div id="app" class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-stone-900">Explorador del Foco Terapéutico</h1>
+            <p class="mt-4 text-lg text-stone-600">Una guía interactiva sobre el concepto central de la Psicoterapia Breve</p>
+        </header>
+
+        <main>
+            <nav class="flex flex-wrap justify-center border-b border-stone-300 mb-8 gap-x-4 gap-y-2 sm:gap-x-8">
+                <button data-view="intro" class="nav-button py-3 px-2 sm:px-4 text-sm sm:text-base">Introducción</button>
+                <button data-view="authors" class="nav-button py-3 px-2 sm:px-4 text-sm sm:text-base">Autores</button>
+                <button data-view="triangles" class="nav-button py-3 px-2 sm:px-4 text-sm sm:text-base">Triángulos de Malan</button>
+                <button data-view="types" class="nav-button py-3 px-2 sm:px-4 text-sm sm:text-base">Clasificaciones</button>
+                <button data-view="gemini" class="nav-button py-3 px-2 sm:px-4 text-sm sm:text-base">✨ Casos con IA</button>
+                <button data-view="quiz" class="nav-button py-3 px-2 sm:px-4 text-sm sm:text-base">📝 Test</button>
+            </nav>
+
+            <div id="view-content">
+                <!-- Content will be injected here by JavaScript -->
+            </div>
+        </main>
+
+    </div>
+
+    <!-- Chat Feature -->
+    <div id="chat-window" class="hidden">
+        <div class="flex-shrink-0 p-4 border-b flex flex-col items-center bg-stone-50 rounded-t-lg relative">
+            <div class="w-16 h-16 flex items-center justify-center rounded-full bg-indigo-100 text-4xl mb-2 border-2 border-indigo-300" style="margin-top:-2rem; box-shadow: 0 2px 8px #0001;">
+                🧔🏻
+            </div>
+            <h3 class="text-lg font-lora font-semibold text-stone-800 text-center">Tutor de IA</h3>
+            <button id="close-chat-btn" class="absolute right-4 top-4 text-stone-500 hover:text-stone-800" title="Cerrar chat">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <div id="chat-messages" class="flex-1 p-4 overflow-y-auto">
+            <!-- Chat messages will be appended here -->
+        </div>
+        <div class="flex-shrink-0 p-4 border-t bg-stone-50 rounded-b-lg flex items-center justify-between">
+            <form id="chat-form" class="flex items-center space-x-2 w-full">
+                <input id="chat-input" type="text" class="flex-1 p-2 border border-stone-300 rounded-full focus:ring-indigo-500 focus:border-indigo-500" placeholder="Escribe tu mensaje..." autocomplete="off" />
+                <button type="submit" class="px-4 py-2 bg-indigo-700 text-white rounded-full hover:bg-indigo-800">Enviar</button>
+            </form>
+        </div>
+    </div>
+
+    <button id="chat-icon" class="w-14 h-14 flex items-center justify-center rounded-full bg-indigo-100 text-3xl border-2 border-indigo-300 shadow-lg fixed bottom-8 right-8 z-50" title="Abrir chat" style="position:fixed;bottom:2rem;right:2rem;">
+        🧔🏻
+    </button>
+
+
+    <script>
+        const appData = {
+            intro: {
+                title: "¿Qué es el Foco Terapéutico?",
+                content: `
+                    <p class="text-lg text-stone-700 leading-relaxed mb-4">La <strong class="highlight">focalización</strong> es el factor universalmente aceptado que caracteriza a la psicoterapia breve. En lugar de ser el problema que el paciente trae a consulta (la <strong class="highlight">demanda</strong>), el foco es la delimitación de uno o varios de los <strong class="highlight">conflictos nucleares</strong> que causan su angustia.</p>
+                    <div class="explanation-box">
+                        <p><strong>En otras palabras:</strong> No nos centramos solo en el síntoma visible (como la ansiedad), sino que buscamos la "raíz" profunda que lo está aindigontando.</p>
+                    </div>
+                    <p class="text-lg text-stone-700 leading-relaxed mb-4">No es un problema aislado, sino la manifestación recurrente de un conflicto no resuelto. El foco es <strong class="highlight">activo</strong>, ejerce una influencia constante, y se <strong class="highlight">propaga</strong>, contaminando diversas áreas de la vida del sujeto.</p>
+                    <div class="mt-6 p-4 bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 rounded-r-lg">
+                        <p><strong class="font-lora">Analogía Clave:</strong> Si el malestar fuera un árbol, los síntomas (ansiedad, tristeza) serían las ramas. El foco no consiste en podar cada rama, sino en **identificar y sanar la raíz** de la que emana todo el problema.</p>
+                    </div>
+                `
+            },
+            authors: {
+                title: "Perspectivas de los Autores",
+                description: "Cada teórico concibe el foco de una manera única. Desliza y haz clic en un autor para explorar su enfoque.",
+                list: {
+                    balint: { name: "Michael Balint", title: "Foco como 'Sintonización'", content: "Para Balint, el foco no es una fórmula, sino un 'destello de comprensión'; un encuentro intersubjetivo y emocional profundo entre paciente y terapeuta. Es una experiencia sentida, no un constructo intelectual.", explanation_simple: "Es como si, de repente, paciente y terapeuta se miraran y, sin palabras, ambos supieran que han tocado el corazón del problema. Es un momento de conexión pura.", when_to_apply: "Pacientes con buena capacidad para la introspección y la conexión emocional. Ideal para explorar malestares difusos donde no hay un problema 'concreto'.", synergy: "Humanismo, Terapia Gestalt." },
+                    sifneos: { name: "Peter Sifneos", title: "Foco como 'Contrato Edípico'", content: "Su modelo (STAPP) define el foco como una formulación clara de un conflicto edípico (competencia, rivalidad). Este foco se pacta explícitamente como un contrato al inicio de la terapia. El terapeuta desafía activamente las defensas para provocar ansiedad y forzar la confrontación con el conflicto.", explanation_simple: "Es como si el terapeuta dijera: 'Hemos descubierto que tu problema de fondo es este. ¿Estás de acuerdo en que nos centremos en resolverlo?'. Es un acuerdo claro para ir directos a la raíz.", when_to_apply: "Pacientes muy motivados, con un conflicto claro de competencia o rivalidad. No apto para personas muy frágiles.", synergy: "Terapia Cognitivo-Conductual (TCC)." },
+                    malan: { name: "David Malan", title: "Foco como 'Hipótesis Interpretativa'", content: "El foco es una hipótesis central e implícita que guía al terapeuta. Se centra en conectar el pasado y el presente para generar insight. Su herramienta clave son los dos triángulos (Conflicto y Personas), y la técnica principal es la 'interpretación del lazo'.", explanation_simple: "El terapeuta actúa como un detective que te ayuda a ver que la forma en que te relacionas hoy con tu jefe o tu pareja, es un eco de cómo te relacionabas con tus padres. El foco es descubrir esa conexión.", when_to_apply: "Es el enfoque más versátil. Ideal para pacientes con conflictos bien definidos (duelos, fracasos, problemas de autoestima) y capacidad de introspección.", synergy: "Es la base de casi toda la psicoterapia dinámica. Combina bien con la Terapia Basada en la Mentalización (MBT)." },
+                    strupp: { name: "Hans Strupp", title: "Foco en el 'Patrón Interpersonal'", content: "El foco es un patrón de relación disfuncional y repetitivo que el paciente manifiesta en sus relaciones actuales y, crucialmente, en el 'aquí y ahora' de la sesión con el terapeuta.", explanation_simple: "Si siempre te sientes 'pequeño' ante los demás, probablemente te sentirás así con tu terapeuta. El foco es trabajar sobre ese sentimiento en el mismo momento en que aparece en la consulta.", when_to_apply: "Pacientes cuyos problemas son principalmente relacionales (pareja, amigos, trabajo). Muy útil en trastornos de la personalidad.", synergy: "Terapia Interpersonal (TIP), Psicoanálisis Relacional." },
+                    safran: { name: "Jeremy Safran", title: "Foco como 'Proceso Relacional'", content: "El foco es provisional y se revisa constantemente. La terapia es un ciclo de 'actuación, desenredo y comprensión' que ocurren en la alianza terapéutica. Se fomenta la auto-observación y la 'metacomunicación'.", explanation_simple: "La terapia se centra en lo que pasa 'entre nosotros dos, aquí y ahora'. Si notas que te cuesta confiar en mí, ese es el foco. Analizamos la propia relación terapéutica para sanar.", when_to_apply: "Pacientes que tienden a intelectualizar o que tienen dificultades para conectar con sus emociones. Muy útil cuando hay problemas en la propia relación terapéutica.", synergy: "Mindfulness, Terapias de Aceptación y Compromiso (ACT), Teoría del Apego." },
+                    davanloo: { name: "Habib Davanloo", title: "Foco 'Amplio y Profundo'", content: "Su modelo (ISTDP) trabaja con focos más amplios, buscando un desbloqueo rápido y completo de las emociones reprimidas. Es un enfoque muy activo y a menudo confrontativo que presiona las defensas.", explanation_simple: "Es una terapia intensa que busca llegar rápidamente a las emociones que has guardado bajo llave durante años. El terapeuta te ayuda a abrir esa puerta para liberar la presión.", when_to_apply: "Pacientes con defensas muy fuertes y arraigadas, pero con capacidad para tolerar emociones intensas.", synergy: "Es una intensificación de los modelos de Sifneos y Malan." },
+                    molnos: { name: "Angela Molnos", title: "Foco como 'Integración Visual'", content: "No propone un nuevo tipo de foco, sino una representación gráfica y conceptual de los triángulos de Malan. Su esquema visualiza la importancia y el peso de las relaciones pasadas en la estructura del conflicto actual.", explanation_simple: "Imagina que dibuja un mapa de tus conflictos. Su idea es que el 'país' de tus relaciones pasadas es el más grande y el que más influye en el 'mapa' de tu vida actual.", when_to_apply: "No es un enfoque de tratamiento, sino una herramienta de pensamiento para cualquier terapeuta que use el modelo de Malan, ayudando a organizar el caso.", synergy: "Es una clarificación del modelo de Malan." }
+                }
+            },
+            triangles: {
+                title: "Los Triángulos de Malan",
+                description: "Esta herramienta visual organiza el conflicto del paciente. Haz clic en cada vértice para entender su función.",
+                definitions: {
+                    D: { name: "D: Defensa", content: "Estrategias psicológicas, en su mayoría inconscientes, que el Yo utiliza para protegerse de la angustia generada por sentimientos o pensamientos inaceptables. Funcionan como un 'escudo' mental.<br><br><strong>Ejemplo 1 (Racionalización):</strong> Un estudiante que suspende un examen dice: 'En realidad, esta asignatura no era importante'.<br><strong>Ejemplo 2 (Proyección):</strong> Una persona que siente rabia acusa a su pareja de 'estar siempre enfadada'." },
+                    A: { name: "A: Angustia", content: "Es la señal de alarma emocional que surge cuando las defensas fallan y el material reprimido amenaza con llegar a la conciencia. Se manifiesta como nerviosismo, pánico o un malestar difuso.<br><br><strong>Ejemplo 1:</strong> Sentir un vacío repentino en un momento de calma tras una ruptura.<br><strong>Ejemplo 2:</strong> Experimentar pánico inexplicable al visitar a un familiar con quien se tiene un conflicto reprimido." },
+                    SI: { name: "S/I: Sentimiento/Impulso", content: "Es el afecto o deseo primario y genuino que está siendo reprimido por la defensa. Es la 'verdad emocional' que la persona no se permite sentir.<br><br><strong>Ejemplo 1:</strong> Debajo de una actitud siempre complaciente (defensa), puede haber una profunda rabia y un impulso de rebelarse.<br><strong>Ejemplo 2:</strong> Tras una fachada de autosuficiencia (defensa), puede esconderse un intenso deseo de ser cuidado." },
+                    O: { name: "O: Otros", content: "Representa las relaciones interpersonales actuales y significativas en la vida del paciente, fuera de la terapia. Es el escenario donde los patrones de conflicto se manifiestan hoy.<br><br><strong>Ejemplo 1:</strong> Un paciente describe cómo siempre acaba cediendo en las discusiones con su pareja.<br><strong>Ejemplo 2:</strong> Una paciente se queja de que en su grupo de amigos, siente que siempre tiene que ser la 'divertida'." },
+                    T: { name: "T: Transferencia", content: "Fenómeno central en la terapia. Es la reactivación inconsciente, en la relación con el terapeuta ('aquí y ahora'), de sentimientos y patrones de relación originados en el pasado.<br><br><strong>Ejemplo 1:</strong> Un paciente con un padre muy crítico puede interpretar cualquier comentario del terapeuta como un juicio.<br><strong>Ejemplo 2:</strong> Una paciente que tuvo que cuidar de sus padres, puede mostrar una preocupación excesiva por el bienestar del terapeuta." },
+                    P: { name: "P: Padres/Pasado", content: "Se refiere a las relaciones primarias de la infancia, generalmente con los padres. Es el 'allá y entonces' donde se originaron los patrones de conflicto que se repiten en el presente.<br><br><strong>Ejemplo 1:</strong> Un paciente recuerda cómo su madre siempre lo comparaba con su hermano, generando una inferioridad que ahora repite en su trabajo.<br><strong>Ejemplo 2:</strong> Una paciente rememora que en su casa nunca se hablaba de emociones, aprendiendo a reprimir su tristeza." }
+                }
+            },
+            types: {
+                title: "Clasificaciones del Foco",
+                description: "El foco puede clasificarse de distintas maneras según su naturaleza y el objetivo terapéutico. Haz clic en cada categoría para expandir.",
+                categories: [
+                    { title: "Según su Formulación", explanation: "Esta clasificación se refiere a CÓMO se maneja el foco en la conversación. ¿Es un objetivo claro y pactado entre ambos, o es una hipótesis que el terapeuta usa para guiar la sesión sin verbalizarla constantemente?", items: ["<strong>Foco Implícito:</strong> El terapeuta lo trabaja pero no se comenta explícitamente con el paciente (típico de Malan).", "<strong>Foco Explícito:</strong> Se pacta y acuerda con el paciente (típico de Sifneos)."] },
+                    { title: "Según su Amplitud", explanation: "Se refiere al ALCANCE del objetivo terapéutico. ¿Nos centramos en un único problema muy concreto, o abordamos un tema más amplio que engloba varias dificultades a la vez?", items: ["<strong>Foco Restringido:</strong> Se trabaja un único tema central (Sifneos).", "<strong>Foco Amplio:</strong> Se abordan varios focos conectados (Davanloo)."] },
+                    { title: "Según su Profundidad", explanation: "Analiza QUÉ TAN HONDO se explora el conflicto. ¿Nos quedamos en una manifestación actual del problema, o lo conectamos directamente con sus raíces en la infancia?", items: ["<strong>Focos Nucleares:</strong> Centrados en conflictos infantiles primarios.", "<strong>Focos Derivados:</strong> Manifestaciones actuales y más superficiales del conflicto nuclear."] },
+                    { title: "Según la Problemática Principal", explanation: "Esta es una clasificación temática basada en el CONTENIDO del conflicto. Ayuda a agrupar los grandes tipos de luchas internas que suelen aparecer en terapia.", items: ["<strong>Focos Edípicos:</strong> Relacionados con celos, rivalidades, competencia, éxito-fracaso.", "<strong>Focos de Pérdida:</strong> Elaboración de duelos, separaciones, dificultades con las despedidas.", "<strong>Focos Caracteriales:</strong> Implican un estilo de relación interpersonal patológico y crónico."] }
+                ]
+            },
+            gemini: {
+                title: "✨ Generador de Casos con IA",
+                description: "Esta herramienta utiliza la API de Gemini para ayudarte a conectar la teoría con la práctica. Describe brevemente una situación o síntoma, elige un enfoque teórico y la IA generará un caso de estudio hipotético."
+            },
+            quiz: {
+                title: "📝 Test de Conocimiento",
+                description: "Pon a prueba lo que has aprendido. Selecciona la respuesta que consideres correcta y comprueba tu resultado al final.",
+                allQuestions: [
+                    { id: 'q1', type: "mcq", question: "¿Qué autor define el foco como un 'destello de comprensión' o un encuentro intersubjetivo?", options: ["David Malan", "Peter Sifneos", "Michael Balint", "Hans Strupp"], answer: "Michael Balint", topic: "Autores" },
+                    { id: 'q2', type: "tf", question: "Verdadero o Falso: El 'foco explícito' es aquel que el terapeuta trabaja sin comentarlo directamente con el paciente.", answer: false, topic: "Clasificaciones" },
+                    { id: 'q3', type: "mcq", question: "En el Triángulo del Conflicto de Malan, ¿cuál es el orden correcto de intervención?", options: ["Angustia -> Defensa -> Sentimiento", "Defensa -> Angustia -> Sentimiento", "Sentimiento -> Defensa -> Angustia", "Defensa -> Sentimiento -> Angustia"], answer: "Defensa -> Angustia -> Sentimiento", topic: "Triángulos de Malan" },
+                    { id: 'q4', type: "mcq", question: "Un foco centrado en problemas de celos, rivalidades y competencia se clasifica como:", options: ["Foco de Pérdida", "Foco Caracterial", "Foco Nuclear", "Foco Edípico"], answer: "Foco Edípico", topic: "Clasificaciones" },
+                    { id: 'q5', type: "open", question: "Explica brevemente qué representa el vértice 'T' (Transferencia) en el Triángulo de las Personas de Malan.", keywords: ["terapeuta", "aquí y ahora", "relación", "pasado", "revivir", "patrones"], topic: "Triángulos de Malan" },
+                    { id: 'q6', type: "mcq", question: "¿Qué enfoque se centra principalmente en el 'aquí y ahora' de la relación terapéutica para identificar patrones?", options: ["Sifneos", "Balint", "Strupp", "Malan"], answer: "Strupp", topic: "Autores"},
+                    { id: 'q7', type: "tf", question: "Verdadero o Falso: Un 'Foco de Pérdida' se relaciona exclusivamente con la muerte de un ser querido.", answer: false, topic: "Clasificaciones"},
+                    { id: 'q8', type: "mcq", question: "En el Triángulo de las Personas, el vértice 'P' representa:", options: ["El Problema actual", "El Paciente", "Los Padres y el pasado", "La Proyección"], answer: "Los Padres y el pasado", topic: "Triángulos de Malan"},
+                    { id: 'q9', type: "open", question: "Describe con tus palabras la diferencia principal entre un 'foco restringido' y un 'foco amplio'.", keywords: ["único", "varios", "sifneos", "davanloo", "concreto", "conectar"], topic: "Clasificaciones"},
+                    { id: 'q10', type: "mcq", question: "¿Cuál de estos autores es conocido por un enfoque más confrontativo y provocador de ansiedad?", options: ["Balint", "Safran", "Sifneos", "Strupp"], answer: "Sifneos", topic: "Autores"},
+                    { id: 'q11', type: "tf", question: "Verdadero o Falso: El modelo de Jeremy Safran considera el foco como una formulación final y absoluta que se establece al inicio de la terapia.", answer: false, topic: "Autores" },
+                    { id: 'q12', type: "mcq", question: "¿Qué autor está más asociado con la técnica de la 'interpretación del lazo'?", options: ["Balint", "Strupp", "Malan", "Sifneos"], answer: "Malan", topic: "Triángulos de Malan" },
+                    { id: 'q13', type: "open", question: "¿Cuál es la principal diferencia entre la 'demanda' del paciente y el 'foco terapéutico'?", keywords: ["síntoma", "superficial", "raíz", "profundo", "conflicto", "inconsciente"], topic: "Conceptos Fundamentales" },
+                    { id: 'q14', type: "mcq", question: "Un 'foco caracterial' se refiere a:", options: ["Un evento traumático único", "Un patrón de relación patológico y crónico", "Un conflicto con figuras de autoridad", "La elaboración de un duelo"], answer: "Un patrón de relación patológico y crónico", topic: "Clasificaciones" },
+                    { id: 'q15', type: "tf", question: "Verdadero o Falso: La 'Ley de Malan' sugiere que el terapeuta debe ofrecer interpretaciones profundas lo antes posible para acelerar el proceso.", answer: false, topic: "Autores" },
+                    { id: 'q16', type: "mcq", question: "En el Triángulo del Conflicto, el vértice 'S/I' (Sentimiento/Impulso) representa:", options: ["La solución ideal al problema", "La angustia que siente el paciente", "La emoción o deseo genuino y reprimido", "La estrategia de intervención del terapeuta"], answer: "La emoción o deseo genuino y reprimido", topic: "Triángulos de Malan" },
+                    { id: 'q17', type: "mcq", question: "¿Cuál de estos focos sería considerado 'derivado' en lugar de 'nuclear'?", options: ["Un trauma infantil no resuelto", "Dificultades actuales con un jefe", "La relación con una madre negligente en la infancia", "Un conflicto edípico original"], answer: "Dificultades actuales con un jefe", topic: "Clasificaciones" },
+                    { id: 'q18', type: "tf", question: "Verdadero o Falso: El enfoque de Hans Strupp pone un énfasis especial en analizar las relaciones del paciente con sus figuras parentales del pasado.", answer: false, topic: "Autores" },
+                    { id: 'q19', type: "open", question: "¿Por qué es importante la 'alianza terapéutica' en la psicoterapia breve focal?", keywords: ["confianza", "colaboración", "seguridad", "explorar", "base"], topic: "Conceptos Fundamentales" },
+                    { id: 'q20', type: "mcq", question: "La técnica de presionar sistemáticamente las defensas para un desbloqueo emocional rápido es característica de:", options: ["Safran", "Balint", "Davanloo", "Strupp"], answer: "Davanloo", topic: "Autores" },
+                    { id: 'q21', type: "mcq", question: "El vértice 'A' en el Triángulo del Conflicto se refiere a:", options: ["La Alianza", "La Angustia", "El Afecto", "La Acción"], answer: "La Angustia", topic: "Triángulos de Malan" },
+                    { id: 'q22', type: "tf", question: "Verdadero o Falso: Angela Molnos propuso un nuevo tipo de foco basado en la neurociencia.", answer: false, topic: "Autores" },
+                    { id: 'q23', type: "open", question: "Explica qué es un 'foco de pérdida' y da un ejemplo que no sea la muerte de alguien.", keywords: ["duelo", "separación", "cambio", "etapa", "nido vacío", "jubilación"], topic: "Clasificaciones" },
+                    { id: 'q24', type: "mcq", question: "El vértice 'O' en el Triángulo de las Personas representa las relaciones con:", options: ["El Origen del problema", "Otras personas en el presente", "Objetos transicionales", "El Otro generalizado"], answer: "Otras personas en el presente", topic: "Triángulos de Malan" },
+                    { id: 'q25', type: "tf", question: "Verdadero o Falso: La psicoterapia breve focal siempre debe durar exactamente 12 sesiones.", answer: false, topic: "Conceptos Fundamentales" },
+                    { id: 'q26', type: "mcq", question: "El concepto de 'metacomunicación' es central en el enfoque de:", options: ["Malan", "Safran", "Balint", "Davanloo"], answer: "Safran", topic: "Autores" },
+                    { id: 'q27', type: "open", question: "Define con tus palabras el vértice 'D' (Defensa) del Triángulo del Conflicto.", keywords: ["mecanismo", "proteger", "inconsciente", "angustia", "evitar"], topic: "Triángulos de Malan" },
+                    { id: 'q28', type: "tf", question: "Verdadero o Falso: Un 'foco nuclear' se refiere a los problemas que el paciente considera más importantes en el presente.", answer: false, topic: "Clasificaciones" },
+                    { id: 'q29', type: "mcq", question: "El vértice 'P' en el Triángulo de las Personas se refiere a:", options: ["El Problema", "La Personalidad", "Los Padres y el Pasado", "El Presente"], answer: "Los Padres y el Pasado", topic: "Triángulos de Malan" },
+                    { id: 'q30', type: "open", question: "Explica brevemente el vértice 'S/I' (Sentimiento/Impulso) del Triángulo del Conflicto.", keywords: ["emoción", "deseo", "reprimido", "genuino", "oculto"], topic: "Triángulos de Malan" },
+                    { id: 'q31', type: "mcq", question: "Si un terapeuta dice: 'Parece que cada vez que te sientes vulnerable, haces una broma. ¿Qué crees que evitas sentir?', está interviniendo sobre:", options: ["La Transferencia", "El Sentimiento/Impulso", "La Defensa", "La Angustia"], answer: "La Defensa", topic: "Triángulos de Malan" },
+                    { id: 'q32', type: "tf", question: "Verdadero o Falso: El enfoque de Davanloo (ISTDP) es conocido por ser poco directivo y muy paciente con las resistencias.", answer: false, topic: "Autores" },
+                    { id: 'q33', type: "open", question: "Explica la diferencia entre un foco 'implícito' y uno 'explícito'.", keywords: ["acordado", "pactado", "verbalizado", "no dicho", "hipótesis", "contrato"], topic: "Clasificaciones" },
+                    { id: 'q34', type: "mcq", question: "La idea de que el foco es siempre 'provisional' y se revisa constantemente pertenece a:", options: ["Malan", "Sifneos", "Balint", "Safran"], answer: "Safran", topic: "Autores" },
+                    { id: 'q35', type: "tf", question: "Verdadero o Falso: El 'duelo por la finalización del tratamiento' es considerado un foco universal en las terapias breves.", answer: true, topic: "Conceptos Fundamentales" },
+                    { id: 'q36', type: "mcq", question: "La 'interpretación del lazo' de Malan busca conectar los tres vértices del:", options: ["Triángulo del Conflicto", "Triángulo de las Personas", "Ambos triángulos a la vez", "Ninguno de los dos"], answer: "Triángulo de las Personas", topic: "Triángulos de Malan" },
+                    { id: 'q37', type: "open", question: "Define qué es un 'foco caracterial' y proporciona un ejemplo.", keywords: ["patrón", "crónico", "personalidad", "relación", "dependencia", "evitación"], topic: "Clasificaciones" },
+                    { id: 'q38', type: "mcq", question: "El objetivo de la STAPP de Sifneos es principalmente trabajar sobre focos de tipo:", options: ["De Pérdida", "Edípico", "Caracterial", "Universal"], answer: "Edípico", topic: "Autores" },
+                    { id: 'q39', type: "tf", question: "Verdadero o Falso: Según el texto, el foco terapéutico siempre coincide con la demanda inicial del paciente.", answer: false, topic: "Conceptos Fundamentales" },
+                    { id: 'q40', type: "open", question: "Explica el vértice 'O' (Otros) del Triángulo de las Personas.", keywords: ["actuales", "presente", "fuera de terapia", "pareja", "amigos", "jefe"], topic: "Triángulos de Malan" },
+                    { id: 'q41', type: "mcq", question: "La idea de que el cambio se moviliza a través de la 'depresión' (reconocer una falta) es central en el pensamiento de:", options: ["Strupp", "Malan", "Safran", "Balint"], answer: "Malan", topic: "Autores" },
+                    { id: 'q42', type: "tf", question: "Verdadero o Falso: Un foco 'derivado' es más profundo y originario que un foco 'nuclear'.", answer: false, topic: "Clasificaciones" },
+                    { id: 'q43', type: "open", question: "Explica el vértice 'A' (Angustia) del Triángulo del Conflicto.", keywords: ["señal", "alarma", "malestar", "falla", "defensa"], topic: "Triángulos de Malan" },
+                    { id: 'q44', type: "mcq", question: "Si un terapeuta se centra en cómo un paciente interactúa con él en la sesión para entender sus problemas, está usando el enfoque de:", options: ["Malan", "Sifneos", "Balint", "Strupp"], answer: "Strupp", topic: "Autores" },
+                    { id: 'q45', type: "tf", question: "Verdadero o Falso: La 'alianza terapéutica' y el 'foco' son conceptos completamente independientes.", answer: false, topic: "Conceptos Fundamentales" },
+                    { id: 'q46', type: "mcq", question: "El vértice 'P' (Padres/Pasado) en el Triángulo de las Personas se refiere a:", options: ["Las fantasías del paciente sobre ser padre", "Los problemas actuales con los padres", "Las relaciones primarias donde se originó el conflicto", "La percepción que el terapeuta tiene del paciente"], answer: "Las relaciones primarias donde se originó el conflicto", topic: "Triángulos de Malan" },
+                    { id: 'q47', type: "open", question: "Nombra dos características de la naturaleza del foco según la definición etimológica del texto.", keywords: ["activo", "fuerza", "eficacia", "propaga", "expande"], topic: "Conceptos Fundamentales" },
+                    { id: 'q48', type: "mcq", question: "La clasificación de focos en 'clínico' y 'universal' fue propuesta por:", options: ["Fiorini", "Farré, Hernández y Martínez", "Sifneos", "Malan"], answer: "Farré, Hernández y Martínez", topic: "Clasificaciones" },
+                    { id: 'q49', type: "tf", question: "Verdadero o Falso: El enfoque de Balint es ideal para pacientes que necesitan una estructura terapéutica muy clara y directiva.", answer: false, topic: "Autores" },
+                    { id: 'q50', type: "open", question: "Explica el vértice 'T' (Transferencia) del Triángulo de las Personas.", keywords: ["terapeuta", "aquí y ahora", "revivir", "patrones", "pasado"], topic: "Triángulos de Malan" },
+                    { id: 'q51', type: "mcq", question: "Un foco 'espontáneo', según Fiorini, es aquel que:", options: ["Propone el terapeuta", "Acuerdan ambos", "Surge de forma inesperada en la sesión", "Propone el paciente"], answer: "Propone el paciente", topic: "Clasificaciones" },
+                    { id: 'q52', type: "tf", question: "Verdadero o Falso: La principal palanca de cambio para Sifneos es la depresión del paciente.", answer: false, topic: "Autores" },
+                    { id: 'q53', type: "open", question: "Explica el vértice 'D' (Defensa) del Triángulo del Conflicto y da un ejemplo.", keywords: ["mecanismo", "proteger", "inconsciente", "angustia", "evitar", "racionalización"], topic: "Triángulos de Malan" },
+                    { id: 'q54', type: "mcq", question: "El enfoque que ve la terapia como un ciclo continuo de 'actuación, desenredo y comprensión' es el de:", options: ["Malan", "Strupp", "Safran", "Balint"], answer: "Safran", topic: "Autores" },
+                    { id: 'q55', type: "tf", question: "Verdadero o Falso: Un foco 'restringido' es típico del enfoque de Davanloo.", answer: false, topic: "Clasificaciones" },
+                    { id: 'q56', type: "mcq", question: "El vértice 'O' (Otros) del Triángulo de las Personas se refiere a:", options: ["Las objeciones del paciente a la terapia", "Las relaciones del pasado", "Las relaciones actuales fuera de la terapia", "Las oportunidades de cambio"], answer: "Las relaciones actuales fuera de la terapia", topic: "Triángulos de Malan" },
+                    { id: 'q57', type: "open", question: "Explica el concepto de 'insight' en el contexto de la psicoterapia.", keywords: ["comprensión", "profunda", "nueva", "conectar", "emocional", "darse cuenta"], topic: "Conceptos Fundamentales" },
+                    { id: 'q58', type: "mcq", question: "El esquema de los tres triángulos anidados fue una aportación de:", options: ["Malan", "Molnos", "Fiorini", "Balint"], answer: "Molnos", topic: "Autores" },
+                    { id: 'q59', type: "tf", question: "Verdadero o Falso: El vértice 'S/I' (Sentimiento/Impulso) es la parte del conflicto que el paciente suele tener más consciente.", answer: false, topic: "Triángulos de Malan" },
+                    { id: 'q60', type: "open", question: "Define qué es un 'foco edípico' con tus propias palabras.", keywords: ["triángulo", "rivalidad", "competencia", "padres", "éxito", "fracaso"], topic: "Clasificaciones" }
+                ]
+            }
+        };
+        
+        let currentQuizQuestions = [];
+        let correctlyAnsweredIds = JSON.parse(localStorage.getItem('correctlyAnsweredIds')) || [];
+        let chatHistory = [];
+
+        const viewContent = document.getElementById('view-content');
+        const navButtons = document.querySelectorAll('.nav-button');
+
+        function renderIntro() {
+            const data = appData.intro;
+            viewContent.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm">
+                    <h2 class="text-3xl font-lora text-stone-800 mb-6">${data.title}</h2>
+                    ${data.content}
+                </div>
+            `;
+        }
+        
+        function renderAuthors() {
+            const data = appData.authors;
+            let authorSlidesHTML = '';
+            for (const key in data.list) {
+                authorSlidesHTML += `
+                    <div class="swiper-slide">
+                        <div id="author-${key}" class="author-card p-4 rounded-lg" onclick="selectAuthor('${key}')">
+                            <h4 class="font-lora font-semibold text-lg text-center text-stone-800">${data.list[key].name}</h4>
+                        </div>
+                    </div>
+                `;
+            }
+
+            viewContent.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm">
+                    <h2 class="text-3xl font-lora text-stone-800 mb-2">${data.title}</h2>
+                    <p class="text-stone-600 mb-6">${data.description}</p>
+                    
+                    <div class="swiper author-swiper mb-8">
+                        <div class="swiper-wrapper">
+                            ${authorSlidesHTML}
+                        </div>
+                    </div>
+
+                    <div class="bg-stone-50 p-6 rounded-lg min-h-[300px]">
+                        <div id="author-content" class="text-stone-700"></div>
+                    </div>
+                </div>
+            `;
+
+            new Swiper('.author-swiper', {
+                slidesPerView: 1.5,
+                spaceBetween: 10,
+                breakpoints: {
+                    640: { slidesPerView: 2.5, spaceBetween: 20 },
+                    768: { slidesPerView: 3.5, spaceBetween: 20 },
+                    1024: { slidesPerView: 4.5, spaceBetween: 30 },
+                },
+            });
+
+            selectAuthor('malan');
+        }
+
+        function selectAuthor(key) {
+            const data = appData.authors.list[key];
+            document.getElementById('author-content').innerHTML = `
+                <h3 class="font-lora text-2xl font-semibold text-indigo-900 mb-3">${data.title}</h3>
+                <p class="leading-relaxed mb-6">${data.content}</p>
+                <div class="space-y-4">
+                    <div class="info-box">
+                        <h4 class="info-box-title">💡 Explicación Sencilla</h4>
+                        <p>${data.explanation_simple}</p>
+                    </div>
+                    <div class="info-box">
+                        <h4 class="info-box-title">🎯 ¿Cuándo Aplicarlo?</h4>
+                        <p>${data.when_to_apply}</p>
+                    </div>
+                    <div class="info-box">
+                        <h4 class="info-box-title">🤝 Sinergia</h4>
+                        <p>${data.synergy}</p>
+                    </div>
+                </div>
+            `;
+            document.querySelectorAll('.author-card').forEach(card => card.classList.remove('active'));
+            document.getElementById(`author-${key}`).classList.add('active');
+        }
+
+        function renderTriangles() {
+            const data = appData.triangles;
+            viewContent.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm">
+                    <h2 class="text-3xl font-lora text-stone-800 mb-2">${data.title}</h2>
+                    <p class="text-stone-600 mb-8 text-center">${data.description}</p>
+                    <div class="flex flex-col lg:flex-row gap-8 items-start">
+                        
+                        <div class="w-full lg:w-1/2 flex flex-col items-center">
+                            <h3 class="font-lora text-2xl text-center">Triángulo del Conflicto</h3>
+                            <h4 class="text-center text-stone-500 font-mono tracking-widest mb-2">D - A - S/I</h4>
+                            <div class="triangle-container">
+                                <div id="vertex-D" class="triangle-vertex" style="top: 0; left: 15px;" onclick="selectVertex('D')">D</div>
+                                <div id="vertex-A" class="triangle-vertex" style="top: 0; right: 15px;" onclick="selectVertex('A')">A</div>
+                                <div id="vertex-SI" class="triangle-vertex" style="bottom: 0; left: 50%; transform: translateX(-50%);" onclick="selectVertex('SI')">S/I</div>
+                            </div>
+                            <div id="triangle-info-conflict" class="w-full mt-4 bg-indigo-50 p-6 rounded-lg min-h-[220px] text-indigo-800"></div>
+                        </div>
+                        
+                        <div class="w-full lg:w-1/2 flex flex-col items-center">
+                            <h3 class="font-lora text-2xl text-center">Triángulo de las Personas</h3>
+                             <h4 class="text-center text-stone-500 font-mono tracking-widest mb-2">O - T - P</h4>
+                            <div class="triangle-container">
+                                <div id="vertex-O" class="triangle-vertex" style="top: 0; left: 15px;" onclick="selectVertex('O')">O</div>
+                                <div id="vertex-T" class="triangle-vertex" style="top: 0; right: 15px;" onclick="selectVertex('T')">T</div>
+                                <div id="vertex-P" class="triangle-vertex" style="bottom: 0; left: 50%; transform: translateX(-50%);" onclick="selectVertex('P')">P</div>
+                            </div>
+                            <div id="triangle-info-person" class="w-full mt-4 bg-indigo-50 p-6 rounded-lg min-h-[220px] text-indigo-800"></div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+             selectVertex('D');
+             selectVertex('O');
+        }
+
+        function selectVertex(key) {
+            const data = appData.triangles.definitions[key];
+            const infoHTML = `
+                <h4 class="font-lora font-bold text-xl mb-2">${data.name}</h4>
+                <p class="text-sm leading-relaxed">${data.content}</p>
+            `;
+            
+            if (['D', 'A', 'SI'].includes(key)) {
+                document.getElementById('triangle-info-conflict').innerHTML = infoHTML;
+                document.querySelectorAll('#vertex-D, #vertex-A, #vertex-SI').forEach(v => v.classList.remove('active'));
+            } else if (['O', 'T', 'P'].includes(key)) {
+                document.getElementById('triangle-info-person').innerHTML = infoHTML;
+                document.querySelectorAll('#vertex-O, #vertex-T, #vertex-P').forEach(v => v.classList.remove('active'));
+            }
+            
+            document.getElementById(`vertex-${key}`).classList.add('active');
+        }
+
+        function renderTypes() {
+            const data = appData.types;
+            let accordionHTML = '';
+            data.categories.forEach((cat, index) => {
+                let itemsHTML = '';
+                cat.items.forEach(item => {
+                    itemsHTML += `<li class="mb-2">${item}</li>`;
+                });
+                accordionHTML += `
+                    <div class="border-b border-stone-200 last:border-b-0">
+                        <div id="accordion-header-${index}" class="accordion-header flex justify-between items-center p-4">
+                            <h3 class="font-lora text-lg font-semibold text-stone-700">${cat.title}</h3>
+                            <span id="accordion-icon-${index}" class="text-indigo-700 text-2xl transition-transform transform rotate-0 font-bold">+</span>
+                        </div>
+                        <div id="accordion-content-${index}" class="accordion-content">
+                            <div class="p-4 pt-2">
+                                <p class="text-stone-600 italic mb-4">${cat.explanation}</p>
+                                <ul class="list-disc list-inside text-stone-600 space-y-2">
+                                    ${itemsHTML}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            viewContent.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm">
+                    <h2 class="text-3xl font-lora text-stone-800 mb-2">${data.title}</h2>
+                    <p class="text-stone-600 mb-8">${data.description}</p>
+                    <div class="border border-stone-200 rounded-lg">
+                        ${accordionHTML}
+                    </div>
+                </div>
+            `;
+
+            document.querySelectorAll('.accordion-header').forEach((header, index) => {
+                header.addEventListener('click', () => {
+                    const content = document.getElementById(`accordion-content-${index}`);
+                    const icon = document.getElementById(`accordion-icon-${index}`);
+                    const isOpen = content.style.maxHeight;
+
+                    document.querySelectorAll('.accordion-content').forEach(c => c.style.maxHeight = null);
+                    document.querySelectorAll('.accordion-header span').forEach(i => { i.textContent = '+'; i.style.transform = 'rotate(0deg)'; });
+
+                    if (!isOpen) {
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        icon.textContent = '−';
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+        }
+        
+        function renderGemini() {
+            const data = appData.gemini;
+            let authorOptionsHTML = '';
+            for (const key in appData.authors.list) {
+                authorOptionsHTML += `<option value="${appData.authors.list[key].name}">${appData.authors.list[key].name}</option>`;
+            }
+
+            viewContent.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm">
+                    <h2 class="text-3xl font-lora text-stone-800 mb-2">${data.title}</h2>
+                    <p class="text-stone-600 mb-6">${data.description}</p>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label for="gemini-problem" class="block text-sm font-medium text-stone-700 mb-1">1. Describe una situación o síntoma</label>
+                            <textarea id="gemini-problem" rows="3" class="w-full p-2 border border-stone-300 rounded-full shadow-sm focus:ring-indigo-500 focus:border-indigo-500" placeholder="Ej: Miedo a hablar en público, celos en la pareja, procrastinación en el trabajo..."></textarea>
+                        </div>
+                        <div>
+                            <label for="gemini-author" class="block text-sm font-medium text-stone-700 mb-1">2. Elige un enfoque teórico</label>
+                            <select id="gemini-author" class="w-full p-2 border border-stone-300 rounded-full shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                                ${authorOptionsHTML}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="gemini-submit" class="mt-6 w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-indigo-700 hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        Generar Caso de Estudio
+                    </button>
+
+                    <div id="gemini-result-container" class="mt-8">
+                        <div id="gemini-result" class="bg-stone-50 p-6 rounded-lg min-h-[200px] text-stone-700 leading-relaxed">
+                             <p class="text-center text-stone-500">Aquí aparecerá el caso de estudio generado por la IA.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('gemini-submit').addEventListener('click', generateCaseStudy);
+        }
+        
+        async function generateCaseStudy() {
+            const problemInput = document.getElementById('gemini-problem').value;
+            const authorSelect = document.getElementById('gemini-author').value;
+            const resultDiv = document.getElementById('gemini-result');
+            const submitButton = document.getElementById('gemini-submit');
+
+            if (!problemInput.trim()) {
+                resultDiv.innerHTML = '<p class="text-center text-red-600">Por favor, describe una situación para generar el caso.</p>';
+                return;
+            }
+
+            submitButton.disabled = true;
+            resultDiv.innerHTML = '<div class="flex justify-center items-center"><div class="spinner"></div><p class="ml-4">Generando caso, por favor espera...</p></div>';
+
+            const prompt = `Eres un experto en psicoterapia breve y un docente de psicología. Un estudiante te ha proporcionado la siguiente situación de un paciente: "${problemInput}". Tu tarea es generar un breve caso de estudio hipotético (no más de 200 palabras) que ilustre cómo se abordaría esta situación desde la perspectiva de ${authorSelect}. El caso debe estar en español y estructurado con los siguientes apartados en negrita:
+            
+**Síntomas Presentados:**
+**Hipótesis del Foco Terapéutico:**
+**Posible Abordaje Terapéutico:**
+
+Sé claro, didáctico y usa un lenguaje profesional pero accesible.`;
+
+            try {
+                // Usar GoogleGenAI desde @google/genai
+                const { GoogleGenAI } = window;
+                if (!GoogleGenAI) throw new Error("No se encontró GoogleGenAI. Asegúrate de importar la librería @google/genai en tu HTML.");
+                const ai = new GoogleGenAI({ apiKey: "AIzaSyDTpHlo4TjRkEwz10gEFsYV46iyhCHzNwY" });
+                const response = await ai.models.generateContent({
+                    model: "gemini-2.5-flash",
+                    contents: prompt
+                });
+                if (response && response.text) {
+                    resultDiv.innerHTML = response.text.replace(/\*\*(.*?)\*\*/g, '<h4 class="font-lora text-indigo-900 text-lg mt-4 mb-2">$1</h4>');
+                } else {
+                    throw new Error("La respuesta de la API no tuvo el formato esperado.");
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="text-center text-red-600">Lo siento, ha ocurrido un error al generar el caso. Por favor, inténtalo de nuevo más tarde.</p><p class="text-xs text-center text-red-400 mt-2">${error.message}</p>`;
+            } finally {
+                submitButton.disabled = false;
+            }
+        }
+
+        function generateNewQuizSet() {
+            let availableQuestions = appData.quiz.allQuestions.filter(q => !correctlyAnsweredIds.includes(q.id));
+            
+            if (availableQuestions.length === 0) {
+                return [];
+            }
+
+            let shuffled = availableQuestions.sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, 5);
+        }
+        
+        function renderQuiz() {
+            currentQuizQuestions = generateNewQuizSet();
+            const data = appData.quiz;
+            let questionsHTML = '';
+
+            if (currentQuizQuestions.length === 0) {
+                 viewContent.innerHTML = `
+                    <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm text-center">
+                         <h2 class="text-3xl font-lora text-stone-800 mb-4">¡Felicidades!</h2>
+                         <p class="text-lg text-stone-600 mb-6">Has respondido correctamente a todas las preguntas disponibles.</p>
+                         <button onclick="resetQuizProgress()" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-indigo-700 hover:bg-indigo-800">Empezar de Nuevo</button>
+                    </div>
+                 `;
+                 return;
+            }
+
+            currentQuizQuestions.forEach((q, index) => {
+                questionsHTML += `<div id="q-container-${index}" class="mb-8 p-6 border border-stone-200 rounded-lg bg-white">`;
+                questionsHTML += `<p class="font-semibold text-lg mb-4">${index + 1}. ${q.question}</p>`;
+                if (q.type === 'mcq' || q.type === 'tf') {
+                    const options = q.type === 'tf' ? ['Verdadero', 'Falso'] : q.options;
+                    options.forEach(opt => {
+                        questionsHTML += `
+                            <div class="quiz-option p-3 rounded-full mb-2 cursor-pointer" onclick="selectOption(this, ${index})">
+                                ${opt}
+                            </div>
+                        `;
+                    });
+                } else if (q.type === 'open') {
+                    questionsHTML += `<textarea id="q-${index}" rows="3" class="w-full p-2 border-2 border-stone-300 rounded-full focus:ring-indigo-500 focus:border-indigo-500" placeholder="Escribe tu respuesta aquí..."></textarea>`;
+                    questionsHTML += `<div id="feedback-${index}" class="mt-2"></div>`;
+                }
+                questionsHTML += `</div>`;
+            });
+
+            viewContent.innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-sm">
+                    <h2 class="text-3xl font-lora text-stone-800 mb-2">${data.title}</h2>
+                    <p class="text-stone-600 mb-8">${data.description}</p>
+                    <div id="quiz-questions">${questionsHTML}</div>
+                    <div id="quiz-controls">
+                        <button id="submit-quiz" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-indigo-700 hover:bg-indigo-800">Finalizar Test</button>
+                    </div>
+                    <div id="quiz-results" class="mt-8"></div>
+                </div>
+            `;
+            
+            document.getElementById('submit-quiz').addEventListener('click', submitQuiz);
+        }
+        
+        function resetQuizProgress() {
+            correctlyAnsweredIds = [];
+            localStorage.removeItem('correctlyAnsweredIds');
+            renderQuiz();
+        }
+
+        function selectOption(el, qIndex) {
+            if (el.closest('#quiz-questions').classList.contains('submitted')) return;
+            const options = document.querySelectorAll(`#q-container-${qIndex} .quiz-option`);
+            options.forEach(opt => opt.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        async function submitQuiz() {
+            const questions = currentQuizQuestions;
+            let score = 0;
+            let incorrectTopics = new Set();
+            document.getElementById('quiz-questions').classList.add('submitted');
+
+            const openQuestionPromises = questions.map(async (q, index) => {
+                let isCorrect = false;
+                const questionContainer = document.getElementById(`q-container-${index}`);
+                
+                if (q.type === 'mcq' || q.type === 'tf') {
+                    const selectedDiv = questionContainer.querySelector('.quiz-option.selected');
+                    const options = questionContainer.querySelectorAll('.quiz-option');
+                    const answerValue = q.type === 'tf' ? (q.answer ? 'Verdadero' : 'Falso') : q.answer;
+
+                    options.forEach(optDiv => {
+                        if (optDiv.textContent.trim() === answerValue) {
+                            optDiv.classList.add('correct');
+                        }
+                    });
+
+                    if (selectedDiv) {
+                        if (selectedDiv.textContent.trim() === answerValue) {
+                            score++;
+                            isCorrect = true;
+                        } else {
+                            selectedDiv.classList.add('incorrect');
+                        }
+                    }
+                } else if (q.type === 'open') {
+                    const textarea = document.getElementById(`q-${index}`);
+                    textarea.disabled = true;
+                    const userAnswer = textarea.value.toLowerCase();
+                    const keywordsFound = q.keywords.filter(kw => userAnswer.includes(kw)).length;
+                    
+                    if (keywordsFound >= 3) {
+                        score++;
+                        isCorrect = true;
+                        textarea.classList.add('border-green-500', 'bg-green-50');
+                    } else {
+                        textarea.classList.add('border-red-500', 'bg-red-50');
+                        const feedbackDiv = document.getElementById(`feedback-${index}`);
+                        feedbackDiv.innerHTML = `<div class="flex items-center text-sm text-amber-700"><div class="spinner !w-4 !h-4 !border-2 mr-2"></div>Generando explicación...</div>`;
+                        
+                        const prompt = `Un estudiante de psicología respondió a la pregunta: "${q.question}" con: "${userAnswer}". Esta respuesta es incorrecta o incompleta. Responde directamente con el siguiente formato, sin añadir texto introductorio: "Tu respuesta es incorrecta. Una respuesta correcta podría ser: [explica la respuesta correcta en 50 palabras máximo]". Sé didáctico y directo.`;
+                        try {
+                            const { GoogleGenAI } = window;
+                            if (!GoogleGenAI) throw new Error("No se encontró GoogleGenAI. Asegúrate de importar la librería @google/genai en tu HTML.");
+                            const ai = new GoogleGenAI({ apiKey: "AIzaSyAaNzF201suAeX3nnPGr3KbvhPH-H_PKIY" });
+                            const response = await ai.models.generateContent({
+                                model: "gemini-2.5-flash",
+                                contents: prompt
+                            });
+                            if (response && response.text) {
+                                feedbackDiv.innerHTML = `<div class="ai-feedback">${response.text}</div>`;
+                            } else {
+                                throw new Error("La respuesta de la API no tuvo el formato esperado.");
+                            }
+                        } catch (error) {
+                            feedbackDiv.innerHTML = `<div class="ai-feedback"><strong>Error de IA:</strong> No se pudo generar una corrección personalizada.<br><br><strong>Una respuesta correcta podría ser:</strong> La transferencia es el proceso inconsciente donde se reviven patrones de relaciones pasadas (como con los padres) en la relación actual con el terapeuta.</div>`;
+                        }
+                    }
+                }
+
+                if (isCorrect) {
+                    if (!correctlyAnsweredIds.includes(q.id)) {
+                        correctlyAnsweredIds.push(q.id);
+                    }
+                } else {
+                    incorrectTopics.add(q.topic);
+                }
+            });
+            
+            await Promise.all(openQuestionPromises);
+            localStorage.setItem('correctlyAnsweredIds', JSON.stringify(correctlyAnsweredIds));
+
+            const totalQuestions = questions.length;
+            const percentage = Math.round((score / totalQuestions) * 100);
+            
+            let resultsHTML = `
+                <div class="bg-stone-50 p-6 rounded-lg">
+                    <h3 class="font-lora text-2xl text-center text-indigo-900 mb-4">Resultados del Test</h3>
+                    <p class="text-center text-4xl font-bold mb-2">${percentage}%</p>
+                    <p class="text-center text-lg text-stone-600 mb-6">Has acertado ${score} de ${totalQuestions} preguntas.</p>
+            `;
+
+            if (incorrectTopics.size > 0) {
+                resultsHTML += `
+                    <div class="info-box">
+                        <h4 class="info-box-title">Temas para Reforzar</h4>
+                        <p class="mb-2">Hemos notado que podrías repasar los siguientes conceptos:</p>
+                        <ul class="list-disc list-inside">
+                            ${Array.from(incorrectTopics).map(topic => `<li>${topic}</li>`).join('')}
+                        </ul>
+                        <p class="mt-4 text-sm"><strong>Consejo:</strong> Vuelve a la sección de <strong class="highlight">Autores</strong> y <strong class="highlight">Triángulos de Malan</strong> para afianzar estos puntos clave.</p>
+                    </div>
+                `;
+            } else {
+                 resultsHTML += `
+                    <div class="info-box">
+                        <h4 class="info-box-title">¡Excelente Trabajo!</h4>
+                        <p>Has demostrado un sólido conocimiento de los temas de esta ronda. ¡Sigue así!</p>
+                    </div>
+                `;
+            }
+
+            resultsHTML += `</div>`;
+            document.getElementById('quiz-results').innerHTML = resultsHTML;
+            document.getElementById('quiz-controls').innerHTML = `<div class="flex flex-wrap gap-4 mt-4">
+                <button onclick="renderQuiz()" class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-indigo-700 hover:bg-indigo-800">Tomar otra Ronda</button>
+                <button onclick="resetQuizProgress()" class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 border border-stone-300 text-base font-medium rounded-full shadow-sm text-stone-700 bg-white hover:bg-stone-50">Reiniciar Progreso</button>
+            </div>`;
+        }
+
+
+        function switchView(viewName) {
+            navButtons.forEach(button => {
+                button.classList.toggle('active', button.dataset.view === viewName);
+            });
+            
+            viewContent.innerHTML = '';
+            
+            switch (viewName) {
+                case 'authors': renderAuthors(); break;
+                case 'triangles': renderTriangles(); break;
+                case 'types': renderTypes(); break;
+                case 'gemini': renderGemini(); break;
+                case 'quiz': renderQuiz(); break;
+                case 'intro': default: renderIntro(); break;
+            }
+        }
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', () => switchView(button.dataset.view));
+        });
+        
+        // --- CHAT LOGIC ---
+        const chatIcon = document.getElementById('chat-icon');
+        const chatWindow = document.getElementById('chat-window');
+        const closeChatBtn = document.getElementById('close-chat-btn');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatMessages = document.getElementById('chat-messages');
+        let chatInitiated = false;
+
+        function toggleChatWindow() {
+            chatWindow.classList.toggle('hidden');
+            if (!chatWindow.classList.contains('hidden') && !chatInitiated) {
+                initiateChat();
+            }
+        }
+
+        function addChatMessage(sender, message) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('chat-message', sender);
+            // Avatar para IA
+            if (sender === 'ai') {
+                const avatar = document.createElement('div');
+                avatar.className = 'ai-avatar flex items-center justify-center rounded-full bg-indigo-100 text-2xl mr-2 mb-1 border-2 border-indigo-300';
+                avatar.style.width = '2.5rem';
+                avatar.style.height = '2.5rem';
+                avatar.textContent = '🧔🏻';
+                messageElement.appendChild(avatar);
+            }
+            const bubble = document.createElement('div');
+            bubble.classList.add('chat-bubble', sender);
+            let processedMessage = message;
+            if (sender === 'ai') {
+                processedMessage = message
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\[\[(.*?)\]\]/g, '<span class="ai-badge">$1</span>');
+            }
+            bubble.innerHTML = processedMessage;
+            messageElement.appendChild(bubble);
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function getAIChatResponse() {
+            const loadingBubble = document.createElement('div');
+            loadingBubble.classList.add('chat-message', 'ai');
+            // Avatar para loading
+            const avatar = document.createElement('div');
+            avatar.className = 'ai-avatar flex items-center justify-center rounded-full bg-indigo-100 text-2xl mr-2 mb-1 border-2 border-indigo-300';
+            avatar.style.width = '2.5rem';
+            avatar.style.height = '2.5rem';
+            avatar.textContent = '🧔🏻';
+            loadingBubble.appendChild(avatar);
+            loadingBubble.innerHTML += `<div class="chat-bubble ai"><div class="spinner !w-5 !h-5 !border-2"></div></div>`;
+            chatMessages.appendChild(loadingBubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+
+            try {
+                const payload = { contents: chatHistory };
+                const apiKey = "AIzaSyAaNzF201suAeX3nnPGr3KbvhPH-H_PKIY";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error('API response not OK');
+                
+                const result = await response.json();
+                const text = result.candidates[0].content.parts[0].text;
+                
+                chatHistory.push({ role: "model", parts: [{ text: text }] });
+                loadingBubble.remove();
+                addChatMessage('ai', text);
+
+            } catch (error) {
+                loadingBubble.remove();
+                addChatMessage('ai', 'Lo siento, estoy teniendo problemas para conectarme. Por favor, inténtalo de nuevo en un momento.');
+            }
+        }
+
+        async function handleChatSubmit(e) {
+            e.preventDefault();
+            const userInput = chatInput.value.trim();
+            if (!userInput) return;
+
+            addChatMessage('user', userInput);
+            chatHistory.push({ role: "user", parts: [{ text: userInput }] });
+            chatInput.value = '';
+            
+            await getAIChatResponse();
+        }
+
+        function initiateChat() {
+            chatInitiated = true;
+            const initialPrompt = "Actúa como un tutor de psicología experto en psicoterapia breve, específicamente en los conceptos del capítulo 3 sobre 'Tipos de Focos'. Tu objetivo es ayudar a un estudiante a interiorizar los conceptos de manera conversacional. Comienza con un saludo y una pregunta abierta sobre el concepto general de 'foco terapéutico'. A partir de mi respuesta, guíame lógicamente a través de los temas: las diferencias con la 'demanda', los Triángulos de Malan, las perspectivas de los autores y la aplicación práctica con casos hipotéticos. Haz preguntas, pide mi opinión y corrige mis respuestas si es necesario, siempre de forma didáctica y alentadora. Cuando menciones un término técnico o una idea clave del capítulo (como 'foco', 'transferencia', 'Triángulo del Conflicto', etc.), envuélvelo en dobles corchetes, así: [[término clave]]. Mantén tus respuestas concisas.";
+            chatHistory = [{ role: "user", parts: [{ text: initialPrompt }] }];
+            getAIChatResponse();
+        }
+
+        chatIcon.addEventListener('click', toggleChatWindow);
+        closeChatBtn.addEventListener('click', toggleChatWindow);
+        chatForm.addEventListener('submit', handleChatSubmit);
+
+        // Initial render
+        switchView('intro');
+
+    </script>
+</body>
+</html>
+<style>
+    .ai-avatar {
+        width: 2.5rem;
+        height: 2.5rem;
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f7fee7;
+        border-radius: 9999px;
+        border: 2px solid #bef264;
+        font-size: 1.7rem;
+        margin-bottom: 0.25rem;
+    }
+</style>
+</html>

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conceptos Fundamentales de la Técnica Psicoanalítica (React)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'brand-bg': '#F4F5FC',
+                        'brand-purple': '#6A5AE0',
+                        'brand-purple-light': '#E8E6FC',
+                        'brand-blue': '#2271C5',
+                        'brand-text-primary': '#23263B',
+                        'brand-text-secondary': '#8A8C9A',
+                        'brand-card-bg': '#FFFFFF',
+                        'brand-orange-start': '#FFD66E',
+                        'brand-orange-end': '#FFA84A',
+                        'brand-violet-start': '#FF8A9B',
+                        'brand-violet-end': '#FF4D6D',
+                        
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px 0 rgba(0, 0, 0, 0.05)',
+                        'subtle': '0 2px 12px 0 rgba(106, 90, 224, 0.15)',
+                        'card': '0 10px 30px 0 rgba(17, 24, 39, 0.06)',
+                    },
+                    borderRadius: {
+                        '2xl': '1rem',
+                        '3xl': '1.5rem',
+                        '4xl': '2rem',
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Estilos CSS Personalizados -->
+    <style>
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #F4F5FC;
+            font-family: 'Inter', sans-serif;
+        }
+        .active-main-tab {
+            color: #4a26b7 !important;
+            border-bottom-color: #6A5AE0 !important;
+            font-weight: 600;
+        }
+        .active-sub-tab {
+            background-color: #7b5ae0 !important;
+            color: white !important;
+            border-color: #965ae0 !important;
+        }
+        .chart-container {
+            position: relative; width: 100%; max-width: 800px;
+            margin-left: auto; margin-right: auto; height: 400px; max-height: 50vh;
+        }
+        @media (min-width: 768px) { .chart-container { height: 500px; } }
+        
+        .loader {
+            border: 4px solid #E8E6FC;
+            border-top: 4px solid #6A5AE0;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .swiper-slide { cursor: pointer; }
+        .swiper-wrapper { cursor: grab; }
+        .swiper-wrapper:active { cursor: grabbing; }
+
+        .chat-bubble.user { background-color: #6A5AE0; color: white; }
+        .chat-bubble.ai { background-color: #E8E6FC; color: #23263B; }
+        
+        .quiz-option {
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+        .quiz-option:hover {
+            background-color: #f4f5fc;
+            border-color: #6A5AE0;
+        }
+        .quiz-option.selected {
+            background-color: #e8e6fc;
+            border-color: #6A5AE0;
+            color: #6A5AE0;
+            font-weight: 600;
+        }
+        .quiz-option.correct, textarea.correct {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+        .quiz-option.incorrect, textarea.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        #mindmap {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* dark mode only applies inside the markmap container */
+        #markmap-container.markmap-dark {
+            background: #27272a;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="w-full h-48 sm:h-64 md:h-80 lg:h-96 overflow-hidden mb-8 p-6">
+        <img src="./banner.jpg" alt="" class="w-full h-full object-cover object-center  rounded-3xl   ">
+    </div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const appData = {
+            estructura: {
+                id: 'estructura',
+                title: 'Estructura del contenido',
+                description: 'Mapa interactivo de la estructura del material (markmap).'
+            },
+            marco: { 
+                id: 'marco', 
+                title: 'El Marco Psicoanalítico (Setting)', 
+                description: 'El conjunto de condiciones constantes y necesarias para que el trabajo psicoanalítico pueda desarrollarse. No es solo un conjunto de reglas, sino un elemento con profundo significado psicológico que estructura la relación terapéutica.', 
+                perspectives: [ 
+                    { name: 'Visión General (Freud)', content: { 'Función Principal': 'Establecer constantes (horarios, honorarios, uso del diván) para poder apreciar las variables del proceso. La regla fundamental es la asociación libre.', 'Marco Interno vs. Externo': 'Distingue entre la "actitud mental" del analista (interno) y las reglas prácticas del "contrato" (externo), ambos interdependientes.', 'Violaciones del Marco': 'Las transgresiones del contrato no son fallas, sino expresiones del mundo interior del paciente que deben ser comprendidas, no interpretadas prematuramente.' } }, 
+                    { name: 'Escuelas Anglófonas (Klein, Winnicott)', content: { 'Metáfora Principal': 'Función Maternal / Continente.', 'Función': 'El marco actúa como un continente seguro y protector, capaz de acoger la complejidad del mundo interno del paciente y el proceso transferencial.', 'Concepto Clave': 'El marco es terapéutico en sí mismo al proporcionar la seguridad que pudo haber faltado en el desarrollo temprano.' } }, 
+                    { name: 'Escuela Francesa (Lacan)', content: { 'Metáfora Principal': 'Función de Tercero / Ley.', 'Función': 'El marco representa una Ley simbólica que limita la omnipotencia tanto del paciente como del analista.', 'Concepto Clave': 'Introduce de entrada las fantasías de castración, estructurando la relación y diferenciándola de una fusión dual.' } }, 
+                    { name: 'José Bleger', content: { 'Concepto Principal': 'Transferencia Muda sobre el Marco.', 'Función': 'La fijeza del marco satisface fantasías arcaicas y simbióticas de forma silenciosa. Esta "transferencia muda" solo se hace visible cuando el marco se altera (ej. vacaciones), generando angustias de separación.', 'Implicación': 'El marco no es un fondo pasivo, sino un depositario activo de los aspectos más primitivos del psiquismo (la parte psicótica).' } },
+                    { name: 'Didier Anzieu', content: { 'Concepto Principal': 'Marco Terapéutico en sí mismo.', 'Función': 'Para pacientes neuróticos, el marco induce a la mentalización y a la producción de representaciones simbólicas, uniendo las cargas pulsionales reprimidas.', 'Mecanismo': 'La regla fundamental (asociación libre) y la regla de abstinencia (prohibir descargas directas) promueven la expresión simbolizada y la transformación psíquica.' } }
+                ] 
+            },
+            transferencia: { 
+                id: 'transferencia', 
+                title: 'La Transferencia', 
+                description: 'La transferencia es el proceso por el cual un paciente desplaza hacia el analista sentimientos, deseos e ideas originados en relaciones significativas previas; constituye el núcleo de la cura psicoanalítica y la principal vía técnica para trabajar lo inconsciente.', 
+                traumaHtml: `
+                    <div class="prose max-w-none">
+                        <div class="mb-4 p-4 bg-brand-purple-light/10 border-l-4 border-violet-600 rounded">
+                            <strong class="text-brand-text-primary">Resumen visual:</strong>
+                            <p class="text-sm  mt-2">La transferencia organiza la sesión: actúa como síntoma repetido y, al mismo tiempo, como recurso terapéutico cuando se interpreta. Abajo se despliegan las secciones clave para la comprensión técnica.</p>
+                        </div>
+
+                        <h3 class="text-lg font-semibold">Índice rápido</h3>
+                        <ol class="list-decimal pl-6 ">
+                            <li>Definición y rol central</li>
+                            <li>Transferencia en Freud (neurotica)</li>
+                            <li>Transferencia precoz (organizaciones preneuróticas)</li>
+                            <li>Tres corrientes sobre transferencia precoz</li>
+                            <li>Transferencia narcisista y doble transferencia</li>
+                            <li>Contenido de lo transferido (Sandler)</li>
+                            <li>Soportes de la transferencia</li>
+                            <li>Intersubjetividad y constructivismo</li>
+                        </ol>
+
+                        <h3 class="text-xl font-semibold mt-4">1. Definición y rol central</h3>
+                        <p>La <strong class="text-brand-text-primary">transferencia</strong> es el desplazamiento de afectos, deseos e ideas previamente vinculados a figuras significativas hacia la figura del analista. En la práctica clínica es el vehículo que permite traer al <em>aquí y ahora</em> el material inconsciente; por eso ocupa una función central en la cura.</p>
+
+                        <h3 class="text-xl font-semibold mt-4">2. La transferencia en la obra de Freud (transferencia neurótica)</h3>
+                        <p class=""><strong>Evolución resumida:</strong></p>
+                        <ul class="list-disc pl-6 ">
+                            <li><strong>Primeras etapas:</strong> resistencia, "falsa conexión" y desplazamiento de catexis hacia el analista.</li>
+                            <li><strong>La neurosis de transferencia:</strong> la relación analítica reproduce conflictos sintomáticos; aparecen reimpresiones o nuevas ediciones del pasado.</li>
+                            <li><strong>Doble valor:</strong> obstáculo (resistencia) y herramienta terapéutica cuando se interpreta.</li>
+                        </ul>
+                        <p class="mt-2"><strong>Aportación de Anna Freud:</strong> añadió que también se transfieren defensas del yo; la neurosis de transferencia repite estructuras completas de la historia infantil en pacientes neuróticos.</p>
+
+                        <h3 class="text-xl font-semibold mt-4">3. Transferencia precoz (organizaciones preneuróticas)</h3>
+                        <p>Pacientes con trastornos graves (psychóticos o de carácter) muestran formas de transferencia no neurótica que remiten a etapas pre-edípicas; su comprensión depende del modelo de desarrollo que se adopte.</p>
+
+                        <h3 class="text-xl font-semibold mt-4">4. Tres corrientes sobre la transferencia precoz</h3>
+                        <div class="grid md:grid-cols-3 gap-4 mt-2">
+                            <div class="p-3 bg-gray-50 rounded">
+                                <strong>Anna Freud (Psicología del Yo)</strong>
+                                <p class="text-sm  mt-1">En sus orígenes negó transferencias pre-edípicas por considerar insuficiente la organización del yo infantil.</p>
+                            </div>
+                            <div class="p-3 bg-gray-50 rounded">
+                                <strong>Ferenczi–Winnicott (Modelo deficitario)</strong>
+                                <p class="text-sm  mt-1">Modelo centrado en carencia y desamparo; técnica: <em>attitude</em> terapéutica, experiencias emocionales correctivas y construcción de representaciones faltantes.</p>
+                            </div>
+                            <div class="p-3 bg-gray-50 rounded">
+                                <strong>Klein–Bion (Modelo conflictivo)</strong>
+                                <p class="text-sm  mt-1">Modelo centrado en fantasías inconscientes tempranas; técnica: interpretación de la transferencia en el <em>aquí y ahora</em> y trabajo sobre la situación total.</p>
+                            </div>
+                        </div>
+
+                        <h3 class="text-xl font-semibold mt-4">5. Transferencia narcisista y doble transferencia</h3>
+                        <p>La transferencia narcisista (formas idealizantes, en espejo, gemela) convive con la transferencia objetal-neurótica. En la práctica coexisten y alternan; reconocer ambas capas evita confusiones diagnósticas y técnicas.</p>
+
+                        <h3 class="text-xl font-semibold mt-4">6. ¿Qué se transfiere? (Sandler)</h3>
+                        <p>Distinción útil:</p>
+                        <ul class="list-disc pl-6 ">
+                            <li><strong>Inconsciente pasado:</strong> huellas construidas por el rechazo de experiencias infantiles.</li>
+                            <li><strong>Inconsciente presente:</strong> conjunto de relaciones actuales reorganizadas; es lo que principalmente se trabaja en la cura.</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-4">7. Soportes de la transferencia</h3>
+                        <p>La transferencia puede depositarse en distintos soportes:</p>
+                        <ul class="list-disc pl-6 ">
+                            <li><strong>La persona del analista</strong> (clásico).</li>
+                            <li><strong>El marco (setting)</strong> — transferencia muda sobre reglas y horarios (Bleger).</li>
+                            <li><strong>La palabra</strong> — juegos lingüísticos, homofonías y dobles sentidos que facilitan el retorno de lo reprimido.</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-4">8. Enfoques intersubjetivos y constructivistas</h3>
+                        <p>Corrientes actuales desplazan el foco hacia la co-construcción relacional: el material no solo reside en el sujeto, sino en el campo intersubjetivo ("tercero analítico"). El objetivo terapéutico puede orientarse a mentalizar y crear narrativas adaptativas más que a descifrar contenidos históricos.</p>
+
+                        <!-- Clave UX removida: contenido de instrucción interno eliminado por seguridad/privacidad -->
+                    </div>
+                `,
+                perspectives: [ 
+                    { name: 'Freud (Transferencia Neurótica)', content: { 'Evolución del Concepto': 'Pasó de verla como 1) Resistencia, a 2) Desplazamiento de energía (catexis), y finalmente a 3) La creación de una "Neurosis de Transferencia".', 'Doble Valor': 'Es a la vez el mayor obstáculo (resistencia a recordar) y el mejor agente de la cura (permite vivir el conflicto aquí y ahora).', 'Aportación de Anna Freud': 'No solo se transfieren las pulsiones (Ello), sino también las defensas (Yo).' } }, 
+                    { name: 'Klein–Bion (Modelo Conflictivo)', content: { 'Concepto de Transferencia': 'Reactualización de "fantasías inconscientes" arcaicas y de los conflictos de las posiciones esquizoparanoide y depresiva.', 'Técnica Principal': 'Interpretación aquí y ahora de la transferencia, incluyendo defensas primitivas como la identificación proyectiva.', 'Situación Total (B. Joseph)': 'Todo lo que el paciente aporta a la sesión (relatos, silencios, cómo usa al analista) es parte de una situación transferencial viva y cambiante.' } },
+                    { name: 'Winnicott (Modelo Deficitario)', content: { 'Concepto de Transferencia': 'El paciente no repite un conflicto, sino que revive su "estado deficitario" y la falla en su desarrollo causada por un entorno inadecuado.', 'Técnica Principal': 'Renunciar a la interpretación para privilegiar la "actitud" del terapeuta (holding). Se busca una "experiencia emocional correctiva" que repare las carencias del pasado.' } },
+                    { name: 'Transferencia y Trauma', content: { 'Concepto de Trauma': 'Una efracción del aparato psíquico, un desbordamiento de excitación (interno o externo) que supera la capacidad de elaboración.', 'Trauma Primario vs. Secundario': 'Se distingue entre un trauma primario (preverbal, núcleo frío) y traumas secundarios (sexualizados, núcleo caliente) que intentan elaborarlo.', 'En la Cura': 'La transferencia es vista como la repetición del trauma, y el análisis como un dispositivo "destraumatizador".' } },
+                    { name: 'Transferencia Narcisista', content: { 'Definición': 'Transferencia donde el otro es vivido como una extensión de uno mismo, no como un objeto separado.', 'Doble Transferencia (Manzano)': 'En todo análisis coexisten una transferencia objetal-neurótica y una transferencia narcisista de forma simultánea.', 'Manifestaciones': 'Falta de empatía, omnipotencia, fantasías de fusión, envidia destructiva.' } },
+                    { name: 'Soportes y Enfoques Actuales', content: { 'Soportes de la Transferencia': 'Puede depositarse en la persona del analista, en el marco (Bleger) o en la palabra misma (Green).', 'Inconsciente Pasado vs. Presente (Sandler)': 'Lo que se transfiere no es el pasado infantil, sino el "inconsciente presente", un conjunto de paradigmas relacionales actuales formados a lo largo de la vida.', 'Enfoques Intersubjetivos': 'El foco se desplaza a la relación co-creada entre analista y paciente ("tercero analítico" de Ogden), restando centralidad al concepto de transferencia como repetición.' } }
+                ] 
+            },
+            contratransferencia: {
+                id: 'contratransferencia',
+                title: 'La Contratransferencia',
+                description: 'La respuesta emocional total del analista al paciente. Su concepción ha evolucionado de ser un obstáculo a ser la herramienta más importante de la cura.',
+                perspectives: [
+                    {
+                        name: 'Definición y evolución',
+                        content: {
+                            'Definición clásica': 'Influencia del paciente en los sentimientos inconscientes del analista (Freud, 1910).',
+                            'Evolución': 'De obstáculo a instrumento central de la cura, según el modelo teórico adoptado.'
+                        }
+                    },
+                    {
+                        name: 'Anna Freud y Psicología del Yo',
+                        content: {
+                            'Reconocimiento progresivo': 'De escasa atención inicial a herramienta clínica indispensable.',
+                            'Enfoque': 'Cautela en el uso de la contratransferencia, priorizando la neutralidad.'
+                        }
+                    },
+                    {
+                        name: 'Ferenczi–Winnicott–Intersubjetivismo',
+                        content: {
+                            'Contratransferencia objetiva': 'Reacciones reales del analista, incluyendo sentimientos como el odio (Winnicott).',
+                            'Seducción generalizada (Laplanche)': 'El deseo inconsciente del analista precede y genera la transferencia.',
+                            'Tercero analítico (Ogden)': 'La experiencia intersubjetiva es una nueva creación entre analista y paciente.',
+                            'Autorrevelación (Renik)': 'Técnica de autorrevelación sistemática, con riesgos de seducción y pérdida de neutralidad.'
+                        }
+                    },
+                    {
+                        name: 'Klein–Isaacs–Bion',
+                        content: {
+                            'Instrumento esencial': 'La contratransferencia es clave para la cura si se reconoce y no se actúa (Racker, Heimann, Joseph).',
+                            'Tipos (Racker)': 'Concordante (identificación con el yo del paciente) y complementaria (con el objeto interno parental).',
+                            'Identificación proyectiva (Grinberg)': 'El analista puede ser empujado a actuar como el objeto interno proyectado por el paciente.',
+                            'Actitud introspectiva': 'Diferenciar entre contratransferencia específica y no específica.'
+                        }
+                    },
+                    {
+                        name: 'Riesgos y colusiones',
+                        content: {
+                            'Colusión narcisista': 'Alianza defensiva que refuerza la escisión y la dependencia, impidiendo la integración psíquica.',
+                            'Consecuencias': 'Dependencia, deterioro de relaciones, estancamiento del análisis.'
+                        }
+                    },
+                    {
+                        name: 'Doble transferencia y contratransferencia narcisista',
+                        content: {
+                            'Coexistencia': 'Siempre presentes transferencia y contratransferencia narcisista y objetal.',
+                            'Riesgo': 'Actings-out narcisistas y colusiones que dificultan la integración.'
+                        }
+                    },
+                    {
+                        name: 'Actings e interpretación',
+                        content: {
+                            'Acting out/in': 'Conductas que satisfacen deseos inconscientes o sirven de defensa, constituyendo resistencia.',
+                            'Interpretación': 'No deben interpretarse directamente los actings, sino esperar material asociativo más consciente.'
+                        }
+                    }
+                ]
+            },
+            interpretacion: { 
+                id: 'interpretacion', 
+                title: 'La Interpretación', 
+                description: 'La intervención clave del analista que busca aclarar y exponer al paciente el significado inconsciente de sus actos psíquicos, con el objetivo de integrar lo reprimido o escindido.', 
+                perspectives: [ 
+                    { name: 'Freud y Psicología del Yo', content: { 'Paradigma': 'La interpretación de los sueños, yendo del contenido manifiesto a las ideas latentes para desvelar el deseo inconsciente.', 'Objetivo': 'Hacer consciente lo inconsciente, analizando tanto las pulsiones (Ello) como las resistencias y defensas (Yo).' } }, 
+                    { name: 'Corriente Kleiniana', content: { 'Qué se interpreta': 'Las fantasías inconscientes arcaicas tal como se manifiestan aquí y ahora en la transferencia, incluyendo defensas psicóticas y angustias primitivas.', 'Foco': 'Se centra en el punto de máxima angustia en la sesión para acceder al nivel más profundo del conflicto.' } }, 
+                    { name: 'James Strachey (Mutativa)', content: { 'Concepto Clave': 'Interpretación Mutativa: la que produce un cambio psíquico duradero.', 'Mecanismo de Cambio': 'El paciente proyecta un superyó sádico en el analista. La interpretación, junto a la actitud real del analista, crea una disparidad que permite al paciente reintroyectar un objeto interno menos persecutorio, romping un "círculo vicioso".' } },
+                    { name: 'Winnicott y la No-Interpretación', content: { 'Postura': 'En pacientes con fallas tempranas, la interpretación verbal puede ser una intrusión que interrumpe la regresión curativa.', 'Técnica Alternativa': 'Privilegiar la escucha, el silencio y el "holding", permitiendo que el paciente haga su propio descubrimiento en un espacio seguro, en lugar de que el analista "sepa" por él.' } }
+                ] 
+            },
+            construccion: { 
+                id: 'construccion', 
+                title: 'La Construcción', 
+                description: 'Una intervención más elaborada que la interpretación, donde el analista presenta al paciente un fragmento de su historia olvidada, uniendo diferentes elementos en una narrativa coherente.', 
+                perspectives: [ 
+                    { name: 'Freud (Reconstrucción)', content: { 'Distinción': 'La interpretación se aplica a un elemento único (un lapsus); la construcción es una narrativa histórica sobre el pasado olvidado.', 'Verdad': 'Freud creía que las construcciones, aunque no fueran exactas, contenían un "núcleo de verdad" histórica que explicaba su efecto terapéutico.' } }, 
+                    { name: 'Winnicott (Construir lo que faltó)', content: { 'Concepto': 'Construcción de lo Irrepresentado.', 'Objetivo': 'No se trata de reconstruir un pasado que existió, sino de construir *ex novo* lo que nunca fue representado debido a fallas ambientales. El analista ayuda a "crear" la representación que faltaba.' } }, 
+                    { name: 'Klein (Historia Fantasmática)', content: { 'Concepto': 'Construcción de la Historia Fantasmática.', 'Objetivo': 'No se reconstruyen los hechos objetivos, sino la historia de cómo el paciente vivió subjetivamente sus experiencias (sus fantasías inconscientes), a partir de su manifestación en la transferencia actual.' } }, 
+                    { name: 'Constructivismo (Nuevas Narrativas)', content: { 'Concepto': 'Creación de Nuevas Narrativas.', 'Objetivo': 'Se abandona la búsqueda de la verdad histórica. Lo importante es construir con el paciente una narrativa que sea coherente, convincente y útil para su vida actual. El criterio de verdad es la coherencia, no la correspondencia con el pasado.' } }
+                ] 
+            },
+            proceso: {
+                id: 'proceso',
+                title: 'Proceso y Finalización',
+                description: 'El proceso psicoanalítico es la evolución de la relación analítica en el tiempo. La finalización del análisis se define según los cambios estructurales logrados.',
+                perspectives: [
+                    { name: 'Teorías del Proceso', content: { 'Regresión Formal (A. Freud)': 'El setting induce una regresión que permite el establecimiento de la neurosis de transferencia, cuyo análisis conduce al cambio.', 'Regresión Curativa (Winnicott)': 'El setting permite una regresión a fases tempranas para reparar fallas del desarrollo a través de una nueva experiencia relacional.', 'Transferencia Precoz (Klein)': 'El proceso es el movimiento entre las posiciones esquizoparanoide y depresiva, impulsado por la interpretación de la transferencia.' } },
+                    { name: 'Criterios de Finalización', content: { 'Freud': 'Criterio pragmático: cuando el paciente puede amar y trabajar. Más tarde se mostró más pesimista ("Análisis terminable e interminable").', 'Psicología del Yo': 'Desarrollo de las funciones del Yo antes inhibidas por las defensas.', 'Winnicott': 'Abandono del "falso self" y alcance del "estadio de concernimiento" (posición depresiva).', 'Kleiniana': 'Logro de una posición depresiva más estable y una integración suficiente de la personalidad.' } }
+                ]
+            },
+            comparativa: { 
+                id: 'comparativa', 
+                title: 'Síntesis: Comparativa de Corrientes', 
+                description: 'Las distintas corrientes psicoanalíticas pueden entenderse a través de dos ejes fundamentales que definen su enfoque: ¿dónde sitúan el origen del sufrimiento psíquico y qué herramienta priorizan para el cambio? Esta sección compara visualmente las principales escuelas a lo largo de estos dos espectros conceptuales.',
+                currents: [
+                    { name: 'Freudiana Clásica', pathology: { value: 80, explanation: 'El sufrimiento nace de la lucha interna entre deseos inconscientes (pulsiones) y las prohibiciones internalizadas (superyó). El foco está en los conflictos no resueltos de la infancia.' }, technique: { value: 90, explanation: 'La curación se logra al hacer consciente lo inconsciente. La interpretación de la transferencia es la herramienta clave para que el paciente comprenda sus conflictos.' } },
+                    { name: 'Ferenczi-Winnicott', pathology: { value: 30, explanation: 'El problema no es un conflicto interno, sino el resultado de fallas en el entorno temprano (carencias maternales). Lo patológico es lo que no sucedió, el déficit en el desarrollo.' }, technique: { value: 40, explanation: 'La terapia debe ofrecer una "experiencia emocional correctiva". El analista provee un entorno seguro (holding) que permite reparar las fallas pasadas y reanudar el desarrollo detenido.' } },
+                    { name: 'Klein-Bion', pathology: { value: 70, explanation: 'Similar a Freud, pero sitúa el conflicto en etapas muy tempranas (pulsión de vida vs. pulsión de muerte). La angustia y las defensas primitivas (escisión) son centrales.' }, technique: { value: 90, explanation: 'La técnica es eminentemente interpretativa, enfocada en el "aquí y ahora" de la transferencia para desvelar las fantasías inconscientes más arcaicas y promover la integración.' } },
+                    { name: 'Intersubjetiva', pathology: { value: 50, explanation: 'Combina la idea de carencias tempranas con la forma en que estas se manifiestan en patrones relacionales disfuncionales en el presente. El problema está en el "campo" entre sujetos.' }, technique: { value: 60, explanation: 'El cambio surge de la co-creación de una nueva experiencia relacional entre paciente y analista. Se busca construir nuevas "narrativas" más sanas y funcionales.' } }
+                ]
+            },
+            quiz: {
+                id: 'quiz',
+                title: '📝 Test de Conocimiento',
+                description: 'Pon a prueba lo que has aprendido. Selecciona la respuesta que consideres correcta y comprueba tu resultado al final.',
+                allQuestions: [
+                    { id: 'q1', type: "mcq", question: "¿Qué autor introdujo el concepto de 'transferencia muda' sobre el marco?", options: ["Didier Anzieu", "Jacques Lacan", "José Bleger", "Melanie Klein"], answer: "José Bleger", topic: "Marco" },
+                    { id: 'q2', type: "tf", question: "Verdadero o Falso: Según Freud, la transferencia es únicamente un obstáculo para la cura.", answer: false, topic: "Transferencia" },
+                    { id: 'q3', type: "mcq", question: "El 'modelo deficitario' del desarrollo precoz está principalmente asociado con:", options: ["Melanie Klein", "Anna Freud", "Winnicott", "Lacan"], answer: "Winnicott", topic: "Transferencia" },
+                    { id: 'q4', type: "mcq", question: "La 'identificación proyectiva' es un mecanismo central para entender la contratransferencia en la corriente:", options: ["Psicología del Yo", "Lacaniana", "Kleiniana", "Intersubjetiva"], answer: "Kleiniana", topic: "Contratransferencia" },
+                    { id: 'q5', type: "open", question: "Explica brevemente qué es una 'interpretación mutativa' según Strachey.", keywords: ["transferencial", "aquí y ahora", "disparidad", "superyó", "reintroyectar"], topic: "Interpretación" },
+                    { id: 'q6', type: "mcq", question: "El concepto de 'rêverie' del analista para procesar las proyecciones del paciente fue desarrollado por:", options: ["Freud", "Winnicott", "Bion", "Lacan"], answer: "Bion", topic: "Contratransferencia"},
+                    { id: 'q7', type: "tf", question: "Verdadero o Falso: La 'construcción de lo irrepresentado' se enfoca en recuperar recuerdos reprimidos.", answer: false, topic: "Construcción"},
+                    { id: 'q8', type: "mcq", question: "La 'neurosis de transferencia' es un concepto clave en la obra de:", options: ["Klein", "Freud", "Winnicott", "Kohut"], answer: "Freud", topic: "Transferencia"},
+                    { id: 'q9', type: "open", question: "Describe la diferencia principal entre el 'modelo conflictivo' y el 'modelo deficitario'.", keywords: ["conflicto", "pulsional", "carencia", "ambiental", "falla", "activo", "pasivo"], topic: "Transferencia"},
+                    { id: 'q10', type: "mcq", question: "¿Qué autor considera que la contratransferencia precede a la transferencia?", options: ["Racker", "Heimann", "Neyraut", "Freud"], answer: "Neyraut", topic: "Contratransferencia"},
+                    { id: 'q11', type: "tf", question: "Verdadero o Falso: Una 'falsa conexión' en la transferencia se refiere a un error temporal y personal.", answer: true, topic: "Transferencia" },
+                    { id: 'q12', type: "mcq", question: "La idea de que el marco funciona como 'Ley' y evoca la castración es propia de la escuela:", options: ["Kleiniana", "Winnicottiana", "Francesa (Lacan)", "Psicología del Yo"], answer: "Francesa (Lacan)", topic: "Marco" },
+                    { id: 'q13', type: "open", question: "¿Cuál es el objetivo de una 'construcción de la historia fantasmática'?", keywords: ["subjetivo", "vivencia", "fantasía", "hechos", "pasado"], topic: "Construcción" },
+                    { id: 'q14', type: "mcq", question: "La 'contratransferencia concordante', según Racker, es cuando el analista se identifica con:", options: ["El superyó del paciente", "El objeto interno del paciente", "El yo del paciente", "El ello del paciente"], answer: "El yo del paciente", topic: "Contratransferencia" },
+                    { id: 'q15', type: "tf", question: "Verdadero o Falso: Winnicott aboga por la interpretación sistemática en pacientes con fallas tempranas.", answer: false, topic: "Interpretación" },
+                    { id: 'q16', type: "mcq", question: "El concepto de 'acting out' se refiere a conductas que...", options: ["Facilitan la verbalización", "Sustituyen el recuerdo y el pensamiento", "Son exclusivas de la sesión", "Refuerzan la alianza terapéutica"], answer: "Sustituyen el recuerdo y el pensamiento", topic: "Interpretación" },
+                    { id: 'q17', type: "tf", question: "Verdadero o Falso: Para la corriente constructivista, la verdad histórica de una construcción es el elemento terapéutico más importante.", answer: false, topic: "Construcción" },
+                    { id: 'q18', type: "mcq", question: "¿Cuál es un criterio de finalización del análisis para la corriente Kleiniana?", options: ["La eliminación de todos los síntomas", "El desarrollo de las funciones del Yo", "El alcance de una posición depresiva estable", "La satisfacción del paciente"], answer: "El alcance de una posición depresiva estable", topic: "Proceso y Finalización" },
+                    { id: 'q19', type: "open", question: "Define 'Hilflosigkeit' y con qué modelo de desarrollo se asocia.", keywords: ["desamparo", "dependencia", "bebé", "winnicott", "deficitario"], topic: "Transferencia" },
+                    { id: 'q20', type: "mcq", question: "La 'transferencia en espejo' es un concepto desarrollado por:", options: ["Kernberg", "Kohut", "Klein", "Lacan"], answer: "Kohut", topic: "Transferencia" },
+                    { id: 'q21', type: "tf", question: "Verdadero o Falso: El 'tercero analítico intersubjetivo' de Ogden es sinónimo de la contratransferencia clásica.", answer: false, topic: "Transferencia" },
+                    { id: 'q22', type: "mcq", question: "La técnica de la 'autorrevelación sistemática' es propuesta por:", options: ["Ogden", "Renik", "Strachey", "Racker"], answer: "Renik", topic: "Contratransferencia" },
+                    { id: 'q23', type: "open", question: "Explica brevemente la diferencia entre 'marco interno' y 'marco externo'.", keywords: ["actitud", "mental", "analista", "reglas", "contrato", "práctico"], topic: "Marco" },
+                    { id: 'q24', type: "mcq", question: "La 'transferencia total' (total situation) es una noción de:", options: ["Melanie Klein", "Betty Joseph", "Wilfred Bion", "Anna Freud"], answer: "Betty Joseph", topic: "Transferencia" },
+                    { id: 'q25', type: "tf", question: "Verdadero o Falso: Un trauma 'primario' (núcleo frío) es preverbal y no produce representaciones.", answer: true, topic: "Transferencia" },
+                    { id: 'q26', type: "mcq", question: "La 'contratransferencia complementaria' (Racker) es cuando el analista se identifica con:", options: ["El yo del paciente", "El objeto interno del paciente", "Un colega supervisor", "El ideal del yo del paciente"], answer: "El objeto interno del paciente", topic: "Contratransferencia" },
+                    { id: 'q27', type: "open", question: "¿Qué es el 'pensamiento operatorio' según la Escuela Psicosomática de París?", keywords: ["concreto", "realidad", "acción", "pobreza", "fantasía", "emoción"], topic: "Transferencia" },
+                    { id: 'q28', type: "tf", question: "Verdadero o Falso: La interpretación, según el texto, debe darse tan pronto como el analista tenga una hipótesis.", answer: false, topic: "Interpretación" },
+                    { id: 'q29', type: "mcq", question: "La idea de que el análisis continúa como 'autoanálisis' tras la finalización es compartida por:", options: ["Solo Freud", "Solo los Kleinianos", "Prácticamente todos los analistas", "Solo Winnicott"], answer: "Prácticamente todos los analistas", topic: "Proceso y Finalización" },
+                    { id: 'q30', type: "open", question: "Define 'fantasía inconsciente' según la perspectiva Kleiniana.", keywords: ["representación", "psíquica", "pulsión", "relación", "objeto", "escenario"], topic: "Transferencia" },
+                    { id: 'q31', type: "mcq", question: "La fase de 'concernimiento' en Winnicott es análoga a qué concepto Kleiniano?", options: ["Posición esquizoparanoide", "Posición depresiva", "Envidia primaria", "Reparación"], answer: "Posición depresiva", topic: "Transferencia" },
+                    { id: 'q32', type: "tf", question: "Verdadero o Falso: Un 'recuerdo pantalla' es un recuerdo falso creado por el paciente para ocultar un trauma.", answer: false, topic: "Construcción" },
+                    { id: 'q33', type: "mcq", question: "El objetivo del análisis, según Ferro, es principalmente:", options: ["Recuperar recuerdos reprimidos", "Resolver el complejo de Edipo", "Desarrollar la capacidad de pensar (función alfa)", "Corregir déficits ambientales"], answer: "Desarrollar la capacidad de pensar (función alfa)", topic: "Transferencia" },
+                    { id: 'q34', type: "open", question: "Explica la diferencia entre una 'reimpresión' y una 'nueva edición' en la transferencia según Freud.", keywords: ["idéntica", "modificada", "realidad", "actual", "pasado"], topic: "Transferencia" },
+                    { id: 'q35', type: "tf", question: "Verdadero o Falso: La 'doble transferencia' (narcisista y neurótica) implica que primero se manifiesta la narcisista y luego la neurótica.", answer: false, topic: "Transferencia" },
+                    { id: 'q36', type: "mcq", question: "El 'odio en la contratransferencia' fue un tema abordado explícitamente por:", options: ["Freud", "Klein", "Winnicott", "Bion"], answer: "Winnicott", topic: "Contratransferencia" },
+                    { id: 'q37', type: "open", question: "¿Por qué la corriente de Winnicott es llamada 'deficitaria'?", keywords: ["carencias", "fallas", "entorno", "insuficiencias", "madre"], topic: "Transferencia" },
+                    { id: 'q38', type: "mcq", question: "La interpretación que va 'del yo (defensas) al ello (pulsiones)' fue una sistematización de:", options: ["Sigmund Freud", "Melanie Klein", "Anna Freud", "Jacques Lacan"], answer: "Anna Freud", topic: "Transferencia" },
+                    { id: 'q39', type: "tf", question: "Verdadero o Falso: El 'inconsciente presente' de Sandler se refiere a los recuerdos exactos de la infancia.", answer: false, topic: "Transferencia" },
+                    { id: 'q40', type: "mcq", question: "La 'depresión esencial' es un concepto de:", options: ["La Escuela Psicosomática de París", "La escuela Kleiniana", "La escuela de la Psicología del Yo", "La escuela Lacaniana"], answer: "La Escuela Psicosomática de París", topic: "Transferencia" },
+                    { id: 'q41', type: "open", question: "Explica el riesgo de 'colusión' en la contratransferencia.", keywords: ["alianza", "defensiva", "narcisista", "idealización", "evitar", "dolor"], topic: "Contratransferencia" },
+                    { id: 'q42', type: "tf", question: "Verdadero o Falso: Para Freud, los pacientes con 'neurosis narcisistas' eran los candidatos ideales para el psicoanálisis.", answer: false, topic: "Transferencia" },
+                    { id: 'q43', type: "mcq", question: "La idea de que el analista debe 'sobrevivir' a los ataques del paciente es central en el pensamiento de:", options: ["Freud", "Winnicott", "Klein", "Lacan"], answer: "Winnicott", topic: "Contratransferencia" },
+                    { id: 'q44', type: "mcq", question: "El concepto de 'après-coup' (resignificación retroactiva) fue introducido por:", options: ["Lacan", "Klein", "Freud", "Bion"], answer: "Freud", topic: "Transferencia" },
+                    { id: 'q45', type: "open", question: "¿Qué es la 'alianza terapéutica' en el contexto del marco?", keywords: ["consciente", "confianza", "colaborar", "trabajo", "acuerdo"], topic: "Marco" },
+                    { id: 'q46', type: "tf", question: "Verdadero o Falso: La técnica de la 'regresión curativa' implica interpretar constantemente los contenidos que surgen.", answer: false, topic: "Proceso y Finalización" },
+                    { id: 'q47', type: "mcq", question: "La 'función paraexcitadora' del marco fue descrita por:", options: ["Bleger", "Freud", "Anzieu", "Lacan"], answer: "Anzieu", topic: "Marco" },
+                    { id: 'q48', type: "mcq", question: "El paso de 'elementos beta' a 'elementos alfa' es un concepto central en la obra de:", options: ["Klein", "Winnicott", "Bion", "Meltzer"], answer: "Bion", topic: "Transferencia" },
+                    { id: 'q49', type: "open", question: "Explica por qué la transferencia tiene un 'doble valor' para Freud.", keywords: ["obstáculo", "resistencia", "agente", "auxiliar", "cura"], topic: "Transferencia" },
+                    { id: 'q50', type: "tf", question: "Verdadero o Falso: El 'falso self' es un concepto desarrollado por Melanie Klein.", answer: false, topic: "Transferencia" },
+                    { id: 'q51', type: "mcq", question: "La 'experiencia emocional correctiva' es una propuesta técnica de:", options: ["Strachey", "Alexander", "Bion", "Freud"], answer: "Alexander", topic: "Transferencia" },
+                    { id: 'q52', type: "mcq", question: "La contratransferencia como resultado de la 'seducción generalizada' es una idea de:", options: ["Lacan", "Laplanche", "Green", "Ferenczi"], answer: "Laplanche", topic: "Contratransferencia" },
+                    { id: 'q53', type: "open", question: "Define brevemente el 'narcisismo persecutorio' (Rosenfeld).", keywords: ["agresión", "envidia", "destructiva", "manipulación", "omnipotencia"], topic: "Transferencia" },
+                    { id: 'q54', type: "tf", question: "Verdadero o Falso: La interpretación, según Fenichel, es una forma de 'educación del yo'.", answer: true, topic: "Interpretación" },
+                    { id: 'q55', type: "mcq", question: "El trabajo sobre el 'trauma de lo no sucedido' es una contribución de:", options: ["Freud", "Ferenczi", "Winnicott", "Green"], answer: "Winnicott", topic: "Transferencia" },
+                    { id: 'q56', type: "mcq", question: "El 'timing' en la interpretación se refiere a:", options: ["La duración de la interpretación", "La frecuencia de las interpretaciones", "El momento adecuado para interpretar", "La rapidez con que el paciente entiende"], answer: "El momento adecuado para interpretar", topic: "Interpretación" },
+                    { id: 'q57', type: "open", question: "Explica la diferencia entre una 'construcción' y una 'interpretación' según Freud.", keywords: ["fragmento", "historia", "elemento", "sencillo", "asociación", "narrativa"], topic: "Construcción" },
+                    { id: 'q58', type: "tf", question: "Verdadero o Falso: La fase final del análisis, según la mayoría de autores, implica un trabajo de duelo.", answer: true, topic: "Proceso y Finalización" },
+                    { id: 'q59', type: "mcq", question: "La idea de que el analista debe ser un 'continente' para las ansiedades del paciente proviene de la escuela:", options: ["Francesa", "Psicología del Yo", "Anglófona (Klein/Winnicott)", "Intersubjetiva"], answer: "Anglófona (Klein/Winnicott)", topic: "Marco" },
+                    { id: 'q60', type: "mcq", question: "El abandono del 'falso self' es un criterio de finalización del análisis para:", options: ["Anna Freud", "Winnicott", "Kernberg", "Lacan"], answer: "Winnicott", topic: "Proceso y Finalización" },
+                    { id: 'q61', type: "mcq", question: "Según el texto, el 'núcleo caliente' del trauma se refiere a:", options: ["Una herida física real", "La reactivación de traumas antiguos", "La falta de un estímulo necesario", "La repetición compulsiva de un acto"], answer: "La reactivación de traumas antiguos", topic: "Transferencia" },
+                    { id: 'q62', type: "mcq", question: "¿Qué autor introdujo la noción de 'transferencia narcisista' y 'objetal' coexistiendo desde el inicio del análisis?", options: ["Kernberg", "Kohut", "Laplanche", "Manzano"], answer: "Manzano", topic: "Transferencia" },
+                    { id: 'q63', type: "tf", question: "Verdadero o Falso: Según el texto, la regla fundamental de la asociación libre es inviolable y no debe ser violada por el paciente.", answer: false, topic: "Marco" },
+                    { id: 'q64', type: "mcq", question: "El concepto de 'inconsciente presente' de J. Sandler se refiere a:", options: ["Los recuerdos reprimidos de la primera infancia", "La memoria filogenética de la especie", "La reorganización de vivencias a lo largo de la vida", "El registro sensorial de los traumas"], answer: "La reorganización de vivencias a lo largo de la vida", topic: "Transferencia" },
+                    { id: 'q65', type: "tf", question: "Verdadero o Falso: La finalidad de la interpretación, según el texto, es la 'reeducación del yo'.", answer: true, topic: "Interpretación" }
+
+                ]
+            }
+        };
+
+        const GeminiAPI = {
+            call: async function(history, options = {}) {
+                const systemPrompt = history.find(msg => msg.role === 'system');
+                const conversationHistory = history.filter(msg => msg.role !== 'system');
+
+                const payload = { contents: conversationHistory };
+
+                // Build systemInstruction parts from any existing system prompt
+                let systemParts = [];
+                if (systemPrompt && Array.isArray(systemPrompt.parts)) {
+                    systemParts = systemParts.concat(systemPrompt.parts);
+                }
+                if (options.extraSystem) {
+                    systemParts.push({ text: options.extraSystem });
+                }
+
+                if (systemParts.length > 0) {
+                    payload.systemInstruction = { parts: systemParts };
+                }
+
+                const apiKey = "AIzaSyDTpHlo4TjRkEwz10gEFsYV46iyhCHzNwY";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`API Error: Something went wrong`);
+
+                    const result = await response.json();
+                    if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        const aiText = result.candidates[0].content.parts[0].text;
+                        const newHistory = [...history, { role: "model", parts: [{ text: aiText }] }];
+                        return { text: aiText, history: newHistory };
+                    } else {
+                         throw new Error("Unexpected API response structure.");
+                    }
+                } catch (error) {
+                    console.error("Error calling Gemini API:", error);
+                    const newHistory = [...history, { role: "model", parts: [{ text: "Lo siento, estoy teniendo problemas para conectarme. Por favor, inténtalo de nuevo en un momento." }] }];
+                    return { text: "Lo siento, estoy teniendo problemas para conectarme. Por favor, inténtalo de nuevo en un momento.", history: newHistory };
+                }
+            }
+        };
+
+        function Modal({ isOpen, onClose, children }) {
+            if (!isOpen) return null;
+
+            const formatModalHtml = (text) => {
+                if (!text) return '';
+                let s = text.toString();
+                // **bold** -> badge
+                s = s.replace(/\*\*(.+?)\*\*/g, '<span class="inline-block bg-violet-800 text-white px-2 py-0.5 rounded-md text-sm font-semibold mr-1">$1</span>');
+                // *italics* -> emphasis
+                s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+                // Double newlines -> paragraph separation
+                s = s.replace(/\n\n/g, '</p><p>');
+                // Single linebreaks -> <br>
+                s = s.replace(/\n/g, '<br>');
+                // Wrap in paragraph tags for safer spacing
+                return `<p class="mb-3">${s}</p>`;
+            };
+
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4" onClick={onClose}>
+                    <div className="bg-white  rounded-2xl shadow-2xl w-full max-w-3xl max-h-[80vh] overflow-y-auto p-6 border-l-4 border-violet-700" onClick={e => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 className="text-2xl font-bold text-brand-text-primary">Viñeta Clínica</h3>
+                                <p className="text-sm  mt-1">Observa este ejemplo clínico y reflexiona sobre la técnica.</p>
+                            </div>
+                            <button onClick={onClose} aria-label="Cerrar" className=" hover:text-brand-text-primary bg-gray-100 p-2 rounded-full">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <div className=" prose max-w-none" dangerouslySetInnerHTML={{ __html: formatModalHtml(typeof children === 'string' ? children : String(children)) }}></div>
+                    </div>
+                </div>
+            );
+        }
+
+        function GeminiButton({ prompt, onResult, children }) {
+            const [isLoading, setIsLoading] = useState(false);
+
+            const handleClick = async () => {
+                setIsLoading(true);
+                const result = await GeminiAPI.call([{ role: 'user', parts: [{ text: prompt }] }]);
+                onResult(result.text);
+                setIsLoading(false);
+            };
+
+            return (
+                <button onClick={handleClick} disabled={isLoading} className="bg-violet-200 text-violet font-semibold py-2 px-5 rounded-full shadow-subtle hover:bg-violet-800 hover:text-white transition-all duration-200 flex items-center justify-center mx-auto">
+                    {isLoading ? <div className="loader"></div> : <div className="flex items-center gap-2">{children}</div>}
+                </button>
+            );
+        }
+
+        function ComparisonView({ currents }) {
+            const EmphasisIndicator = ({ isDominant, label, icon }) => (
+                <div className={`flex items-center gap-2 p-2 rounded-lg transition-all duration-300 ${isDominant ? 'bg-brand-purple-light text-brand-purple' : ''}`}>
+                    <i className={`ph-${icon} text-xl`}></i>
+                    <span className={isDominant ? 'font-bold' : ''}>{label}</span>
+                </div>
+            );
+
+            return (
+                <div className="grid md:grid-cols-2 gap-6">
+                    {currents.map(current => (
+                        <div key={current.name} className="bg-brand-card-bg rounded-2xl shadow-card p-6 flex flex-col gap-6">
+                            <h3 className="text-xl font-bold text-brand-text-primary text-center">{current.name}</h3>
+                            <div>
+                                <h4 className="font-semibold text-brand-text-primary mb-3">Origen de la Patología</h4>
+                                <div className="flex justify-center items-center gap-4 p-2 bg-gray-50 rounded-lg">
+                                    <EmphasisIndicator isDominant={current.pathology.value <= 50} label="Carencia" icon="drop-half-bottom" />
+                                    <EmphasisIndicator isDominant={current.pathology.value > 50} label="Conflicto" icon="swords" />
+                                </div>
+                                <p className="text-sm  mt-3">{current.pathology.explanation}</p>
+                            </div>
+                            <hr className="border-gray-200" />
+                            <div>
+                                <h4 className="font-semibold text-brand-text-primary mb-3">Enfoque Técnico</h4>
+                                <div className="flex justify-center items-center gap-4 p-2 bg-gray-50 rounded-lg">
+                                    <EmphasisIndicator isDominant={current.technique.value <= 50} label="Reparación" icon="bandaids" />
+                                    <EmphasisIndicator isDominant={current.technique.value > 50} label="Interpretación" icon="brain" />
+                                </div>
+                                <p className="text-sm  mt-3">{current.technique.explanation}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        function QuizView({ data }) {
+            const [questions, setQuestions] = useState([]);
+            const [answers, setAnswers] = useState({});
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+            const [feedbacks, setFeedbacks] = useState({});
+            const [topicsToReinforce, setTopicsToReinforce] = useState([]);
+            // Track IDs of questions that have been answered correctly across rounds
+            const [correctIds, setCorrectIds] = useState([]);
+
+            useEffect(() => {
+                startNewRound();
+            }, []);
+
+            const startNewRound = () => {
+                // Exclude already-correct question ids
+                const available = data.allQuestions.filter(q => !correctIds.includes(q.id));
+                if (available.length === 0) {
+                    // No remaining questions
+                    setQuestions([]);
+                    setAnswers({});
+                    setSubmitted(false);
+                    setScore(0);
+                    setFeedbacks({});
+                    setTopicsToReinforce([]);
+                    return;
+                }
+                const shuffled = [...available].sort(() => 0.5 - Math.random());
+                setQuestions(shuffled.slice(0, Math.min(5, shuffled.length)));
+                setAnswers({});
+                setSubmitted(false);
+                setScore(0);
+                setFeedbacks({});
+                setTopicsToReinforce([]);
+            };
+
+            const handleAnswerChange = (qId, value) => {
+                if (submitted) return;
+                setAnswers(prev => ({ ...prev, [qId]: value }));
+            };
+
+            const handleSubmit = () => {
+                let currentScore = 0;
+                const newFeedbacks = {};
+                const newlyCorrect = [];
+
+                questions.forEach(q => {
+                    const userAnswer = (answers[q.id] || '').toString();
+                    let isCorrect = false;
+
+                    if (q.type === 'tf') {
+                        isCorrect = (userAnswer === 'Verdadero' && q.answer === true) || (userAnswer === 'Falso' && q.answer === false);
+                        if (!isCorrect) newFeedbacks[q.id] = { correct: false, message: `Respuesta correcta: ${q.answer ? 'Verdadero' : 'Falso'}.` };
+                    } else if (q.type === 'mcq') {
+                        isCorrect = userAnswer === q.answer;
+                        if (!isCorrect) newFeedbacks[q.id] = { correct: false, message: `Respuesta correcta: ${q.answer}.` };
+                    } else if (q.type === 'open') {
+                        const keywordsFound = (q.keywords || []).filter(kw => userAnswer.toLowerCase().includes(kw)).length;
+                        isCorrect = keywordsFound >= 2;
+                        if (!isCorrect) {
+                            const expected = (q.keywords || []).slice(0, 4).join(', ') || 'los conceptos clave esperados';
+                            newFeedbacks[q.id] = { correct: false, message: `Respuesta esperada (ejemplo): menciona conceptos como ${expected} y explica su relación con la pregunta.` };
+                        }
+                    }
+
+                    if (isCorrect) {
+                        currentScore++;
+                        newFeedbacks[q.id] = { correct: true, message: 'Buena respuesta. Has incluido los elementos esperados.' };
+                        newlyCorrect.push(q.id);
+                    }
+                });
+
+                // Determine topics to reinforce (unique list of topics from incorrect answers)
+                const topics = new Set();
+                questions.forEach(q => {
+                    const fb = newFeedbacks[q.id];
+                    if (fb && fb.correct === false) {
+                        if (q.topic) topics.add(q.topic);
+                    }
+                });
+
+                // Update persistent list of correctly answered questions
+                if (newlyCorrect.length > 0) {
+                    setCorrectIds(prev => Array.from(new Set([...prev, ...newlyCorrect])));
+                }
+
+                setScore(currentScore);
+                setFeedbacks(newFeedbacks);
+                setTopicsToReinforce(Array.from(topics));
+                setSubmitted(true);
+            };
+
+            const resetProgress = () => {
+                setCorrectIds([]);
+                startNewRound();
+            };
+
+            const remainingCount = data.allQuestions.length - correctIds.length;
+
+            return (
+                <div className="max-w-4xl mx-auto">
+                    {questions.map((q, index) => (
+                        <div key={q.id} className="bg-brand-card-bg rounded-2xl shadow-card p-6 mb-6">
+                            <p className="font-semibold text-brand-text-primary mb-4">{index + 1}. {q.question}</p>
+                            {q.type === 'mcq' && q.options.map(opt => (
+                                <div key={opt} onClick={() => handleAnswerChange(q.id, opt)}
+                                     className={`quiz-option p-3 rounded-lg mb-2 ${!submitted ? 'cursor-pointer' : 'cursor-default'} ${answers[q.id] === opt ? 'selected' : ''} ${submitted && q.answer === opt ? 'correct' : ''} ${submitted && answers[q.id] === opt && q.answer !== opt ? 'incorrect' : ''}`}>
+                                    {opt}
+                                </div>
+                            ))}
+                            {q.type === 'tf' && ['Verdadero', 'Falso'].map(opt => (
+                                <div key={opt} onClick={() => handleAnswerChange(q.id, opt)}
+                                     className={`quiz-option p-3 rounded-lg mb-2 ${!submitted ? 'cursor-pointer' : 'cursor-default'} ${answers[q.id] === opt ? 'selected' : ''} ${submitted && ((q.answer && opt === 'Verdadero') || (!q.answer && opt === 'Falso')) ? 'correct' : ''} ${submitted && answers[q.id] === opt && ((q.answer && opt !== 'Verdadero') || (!q.answer && opt !== 'Falso')) ? 'incorrect' : ''}`}>
+                                    {opt}
+                                </div>
+                            ))}
+                            {q.type === 'open' && (
+                                <textarea
+                                    value={answers[q.id] || ''}
+                                    onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                                    disabled={submitted}
+                                    placeholder="Escribe tu respuesta aquí..."
+                                    className={`w-full p-2 border-2 rounded-lg focus:ring-brand-purple focus:border-brand-purple transition-colors ${submitted && q.keywords.filter(kw => (answers[q.id] || '').toLowerCase().includes(kw)).length >= 2 ? 'correct' : submitted ? 'incorrect' : 'border-gray-200'}`}
+                                />
+                            )}
+
+                            {submitted && feedbacks[q.id] && (
+                                <div className={`mt-3 text-sm ${feedbacks[q.id].correct ? 'text-green-700 bg-green-50 border border-green-100' : 'text-red-700 bg-red-50 border border-red-100'} p-3 rounded` }>
+                                    {feedbacks[q.id].message}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+
+                    {!submitted ? (
+                        <div className="text-center">
+                            <button onClick={handleSubmit} className="bg-brand-purple text-white font-semibold py-3 px-8 rounded-xl shadow-subtle hover:bg-opacity-90 transition-all duration-200">Finalizar Test</button>
+                        </div>
+                    ) : (
+                        <div className="bg-brand-card-bg rounded-2xl shadow-card p-6 text-center">
+                            <h3 className="text-2xl font-bold text-brand-text-primary">Resultados</h3>
+                            <p className="text-4xl font-bold text-brand-purple my-4">{questions.length ? Math.round((score / questions.length) * 100) : 0}%</p>
+                            <p className="">Has acertado {score} de {questions.length} preguntas.</p>
+
+                            {topicsToReinforce.length > 0 && (
+                                <div className="mt-8 text-left max-w-3xl mx-auto bg-brand-purple-light p-6 rounded-2xl border-l-4 border-brand-purple/80">
+                                    <h4 className="text-lg font-semibold text-brand-purple mb-3">Temas para Reforzar</h4>
+                                    <p className=" mb-4">Hemos notado que podrías repasar los siguientes conceptos:</p>
+                                    <ul className="list-disc list-inside  mb-4">
+                                        {topicsToReinforce.map(t => (
+                                            <li key={t} className="py-1">{t}</li>
+                                        ))}
+                                    </ul>
+                                    <p className="text-sm"><strong>Consejo:</strong> Vuelve a las secciones relevantes del material (p. ej. busca los apartados relacionados con los temas listados) para afianzar estos puntos clave.</p>
+                                </div>
+                            )}
+
+                            <div className="mt-6 flex flex-col items-center gap-3">
+                                <button onClick={startNewRound} className="bg-brand-purple text-white font-semibold py-3 px-8 rounded-xl shadow-subtle hover:bg-opacity-90 transition-all duration-200">Tomar otra ronda</button>
+                                <div className="text-sm text-gray-600">Quedan {remainingCount} preguntas sin haber sido acertadas.</div>
+                                {remainingCount === 0 && (
+                                    <div className="mt-4">
+                                        <p className="mb-2">No quedan preguntas por practicar. Puedes reiniciar tu progreso para volver a empezar.</p>
+                                        <button onClick={resetProgress} className="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded">Reiniciar progreso</button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+
+        function ContentSection({ data, isVisible }) {
+            const [activeSubTab, setActiveSubTab] = useState(0);
+            const [modalContent, setModalContent] = useState('');
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const subSwiperRef = useRef(null);
+            const swiperInstanceRef = useRef(null);
+
+            useEffect(() => {
+                if (subSwiperRef.current && data.perspectives) {
+                    swiperInstanceRef.current = new Swiper(subSwiperRef.current, {
+                        slidesPerView: 'auto',
+                        spaceBetween: 10,
+                        freeMode: true,
+                        centeredSlides: true,
+                        slideToClickedSlide: true,
+                    });
+                }
+                return () => {
+                    if (swiperInstanceRef.current) {
+                        swiperInstanceRef.current.destroy(true, true);
+                        swiperInstanceRef.current = null;
+                    }
+                };
+            }, [isVisible]);
+
+            // 'Estructura' tab uses static educational content (no markmap)
+
+
+            if (!isVisible) return null;
+
+            // Render educational structure content for the 'Estructura del contenido' tab
+            if (data.id === 'estructura') {
+                return (
+                    <section className="main-content-section py-10">
+                        <div className="max-w-4xl mx-auto">
+                            <h2 className="text-3xl font-bold text-brand-text-primary mb-6">{data.title}</h2>
+                            <p className="mb-3">El documento explora en profundidad el marco psicoanalítico, comenzando con su definición y evolución histórica.</p>
+                            <p className="mb-4">Se centra en el concepto fundamental de la transferencia, examinando las contribuciones de 
+                                <span className="font-bold"> Freud, Anna Freud y Melanie Klein, </span>
+                                así como otras perspectivas contemporáneas, y cómo se manifiesta en la terapia. 
+                            </p>
+                            <p>    
+                            El texto también aborda la interpretación en el psicoanálisis, desde los enfoques freudianos y post-freudianos hasta su papel en la comprensión de los conflictos inconscientes. 
+                            </p>
+                            <p>
+                            Finalmente, discute la construcción en psicoanálisis como una herramienta terapéutica para reconstruir el pasado, y el proceso psicoanalítico y su finalización, incluyendo su propósito y los factores que influyen en su desenlace.</p>
+                            <div className="prose ">
+                                <ol>
+                                    <li>
+                                        <h3 className="text-3xl/2 m-4 font-bold">1. El marco psicoanalítico (El Contenedor 🏛️)</h3>
+                                        <p><strong>¿Qué es?</strong> Es el conjunto de condiciones necesarias para que el trabajo analítico pueda ocurrir. Incluye tanto el "marco externo" (reglas, horarios, honorarios, uso del diván) como el "marco interno" (la actitud mental del analista).</p>
+                                        <p><strong>¿Por qué es primero?</strong> Porque es la base de todo. Sin un marco estable y seguro, los fenómenos más profundos como la transferencia no pueden emerger de manera segura. Es el escenario donde se desarrollará toda la obra; es la condición previa indispensable.</p>
+                                    </li>
+                                    <li>
+                                        <h3 className="text-3xl/2 m-4 font-bold">2. La transferencia (El Fenómeno Central del Paciente 🎭)</h3>
+                                        <p><strong>¿Qué es?</strong> Es el proceso central de la cura, donde el paciente desplaza sobre el analista sentimientos y deseos de su pasado. Es la repetición de las relaciones infantiles en el presente de la sesión.</p>
+                                        <p><strong>¿Por qué es segundo?</strong> Una vez que el escenario (el marco) está montado, el actor principal (el paciente) entra en escena y comienza a desplegar el drama central de la terapia. La transferencia surge gracias a la seguridad que proporciona el marco.</p>
+                                    </li>
+                                    <li>
+                                        <h3 className="text-3xl/2 m-4 font-bold">3. La contratransferencia (La Reacción del Analista 💬)</h3>
+                                        <p><strong>¿Qué es?</strong> Es la influencia que tiene el paciente en los sentimientos inconscientes del analista. Es la respuesta emocional del terapeuta a la transferencia del paciente.</p>
+                                        <p><strong>¿Por qué es tercero?</strong> Lógicamente, la contratransferencia es una respuesta a la transferencia. No se puede entender la reacción del analista sin haber entendido primero el fenómeno que la provoca. Este capítulo introduce la idea de que la terapia es una interacción de dos personas, no solo un análisis unidireccional del paciente.</p>
+                                    </li>
+                                    <li>
+                                        <h3 className="text-3xl/2 m-4 font-bold">4. La interpretación (La Herramienta Principal 🛠️)</h3>
+                                        <p><strong>¿Qué es?</strong> Es la intervención clave del analista para aclarar el significado oculto de lo que expresa el paciente. Su objetivo es hacer consciente lo inconsciente.</p>
+                                        <p><strong>¿Por qué es cuarto?</strong> Ahora que tienes el escenario (marco) y la interacción dinámica (transferencia y contratransferencia), necesitas la herramienta principal para trabajar con ese material. La interpretación es lo que el analista hace con la dinámica que ha surgido en la relación.</p>
+                                    </li>
+                                    <li>
+                                        <h3 className="text-3xl/2 m-4 font-bold">5. La construcción (Uniendo las Piezas del Puzle 🧩)</h3>
+                                        <p><strong>¿Qué es?</strong> Es una intervención más amplia que la interpretación. Consiste en presentar al paciente un fragmento de su historia olvidada, conectando varias interpretaciones y material a lo largo del tiempo.</p>
+                                        <p><strong>¿Por qué es quinto?</strong> La construcción es una forma más avanzada y abarcadora de la interpretación. Se basa en múltiples interpretaciones previas. Es como pasar de analizar escenas individuales (interpretación) a proponer una idea sobre el argumento general de la obra (construcción).</p>
+                                    </li>
+                                    <li>
+                                        <h3 className="text-3xl/2 m-4 font-bold">6. El proceso y la finalización (El Desarrollo y Desenlace 📈🏁)</h3>
+                                        <p><strong>¿Qué es?</strong> Es el estudio de la evolución de todos los elementos anteriores a lo largo del tiempo. Describe cómo la relación terapéutica cambia y cómo se llega al fin del análisis.</p>
+                                        <p><strong>¿Por qué es último?</strong> Este capítulo sintetiza todo lo anterior. Analiza cómo el marco, la transferencia, la contratransferencia y las intervenciones interactúan para crear un "proceso" de cambio que tiene un principio, un desarrollo y un final. Es la visión panorámica de todo el viaje terapéutico.</p>
+                                    </li>
+                                </ol>
+
+                                <h4>En Resumen: De lo Estático a lo Dinámico</h4>
+                                <p>El libro te lleva en un recorrido lógico:</p>
+                                <ul>
+                                    <li>Empieza con lo estático y fundamental: el marco.</li>
+                                    <li>Introduce el fenómeno dinámico central que ocurre dentro de ese marco: la transferencia.</li>
+                                    <li>Añade la complejidad relacional: la contratransferencia.</li>
+                                    <li>Presenta las herramientas para trabajar con esa dinámica: la interpretación y la construcción.</li>
+                                    <li>Termina con una visión global del desarrollo de todo esto en el tiempo: el proceso y su finalización.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                );
+            }
+            
+            const handleCaseResult = (result) => {
+                setModalContent(result);
+                setIsModalOpen(true);
+            };
+
+            return (
+                <section className="main-content-section py-10">
+                    <div className="text-center mb-12">
+                        <h2 className="text-3xl font-bold text-brand-text-primary">{data.title}</h2>
+                        <p className="mt-4 max-w-3xl mx-auto ">{data.description}</p>
+                    </div>
+                    {data.id === 'comparativa' && (
+                         <div className="max-w-4xl mx-auto mb-12 bg-brand-purple-light p-6 rounded-2xl border border-brand-purple/20">
+                            <h3 className="text-xl font-bold text-brand-text-primary mb-3">Entendiendo los Ejes de Comparación</h3>
+                            <div className="space-y-4 ">
+                                <p><strong className="text-brand-text-primary">1. Origen de la Patología (Carencia vs. Conflicto):</strong> Este eje explora la causa fundamental del sufrimiento. Las teorías orientadas a la <strong className="text-brand-purple">Carencia</strong> (modelo deficitario) sostienen que los problemas surgen por fallas en el entorno temprano, es decir, por lo que faltó. En contraste, las teorías orientadas al <strong className="text-brand-purple">Conflicto</strong> (modelo conflictivo) postulan que el sufrimiento se origina en luchas internas entre deseos y prohibiciones.</p>
+                                <p><strong className="text-brand-text-primary">2. Enfoque Técnico (Reparación vs. Interpretación):</strong> Este eje define la herramienta terapéutica principal. Un enfoque de <strong className="text-brand-purple">Reparación</strong> busca ofrecer una nueva experiencia relacional que corrija las fallas del pasado. En cambio, un enfoque de <strong className="text-brand-purple">Interpretación</strong> prioriza hacer consciente lo inconsciente a través del análisis de la transferencia, buscando el insight.</p>
+                            </div>
+                        </div>
+                    )}
+                    {data.perspectives ? (
+                        <div className="max-w-4xl mx-auto">
+                            <div ref={subSwiperRef} className="swiper mb-6">
+                                <div className="swiper-wrapper">
+                                    {data.perspectives.map((p, index) => (
+                                        <div key={index} className="swiper-slide !w-auto" onClick={() => setActiveSubTab(index)}>
+                                            <div className={`block text-center py-2 px-4 rounded-lg border transition-colors duration-200 ${activeSubTab === index ? 'active-sub-tab' : 'bg-brand-card-bg border-gray-200 text-brand-text-primary hover:bg-brand-purple-light'}`}>
+                                                {p.name}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="relative min-h-[300px]">
+                                {data.perspectives.map((p, index) => {
+                                    const perspectiveData = { concept: data.title, perspective: p.name, details: p.content };
+                                    const prompt = `Actúa como un profesor de psicoanálisis. Escribe una breve viñeta clínica (alrededor de 150 palabras) que ilustre claramente el concepto de "${perspectiveData.concept}" desde la perspectiva de "${perspectiveData.perspective}". Describe una interacción o un momento en una sesión que ejemplifique las ideas clave de esta perspectiva. El tono debe ser académico pero accesible.`;
+                                    return (
+                                        <div key={index} className={`bg-brand-card-bg rounded-2xl shadow-card p-6 md:p-8 transition-opacity duration-300 ${activeSubTab === index ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'}`}>
+                                            <h3 className="text-xl font-bold text-brand-text-primary">{p.name}</h3>
+                                            <ul className="space-y-3 mt-4">
+                                                {Object.entries(p.content).map(([key, value]) => (
+                                                    <li key={key}><strong className="font-semibold text-brand-text-primary">{key}:</strong> <span className="">{value}</span></li>
+                                                ))}
+                                            </ul>
+                                            <div className="mt-6 text-center">
+                                                <GeminiButton prompt={prompt} onResult={handleCaseResult}>
+                                                    <i className="ph-sparkle text-lg"></i>
+                                                    <span>Explorar Caso Clínico</span>
+                                                </GeminiButton>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ) : data.id === 'quiz' ? (
+                        <QuizView data={data} />
+                    ) : (
+                        <ComparisonView currents={data.currents} />
+                    )}
+                    {data.id === 'transferencia' && data.traumaHtml && (
+                        <div className="max-w-4xl mx-auto mt-8 p-4 bg-gray-50 border rounded" dangerouslySetInnerHTML={{ __html: data.traumaHtml }} />
+                    )}
+                    <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>{modalContent}</Modal>
+                </section>
+            );
+        }
+
+        function Header({ activeTab, setActiveTab }) {
+            const swiperRef = useRef(null);
+            const swiperInstanceRef = useRef(null);
+
+            const getTabLabel = (data) => {
+                const emojis = {
+                    marco: '🏛️',
+                    transferencia: '🔄',
+                    contratransferencia: '👥',
+                    interpretacion: '🔍',
+                    construccion: '🏗️',
+                    proceso: '⏳',
+                    comparativa: '📊',
+                    quiz: '📝'
+                };
+                if (data.id === 'estructura') return `${emojis['comparativa'] || ''} ${data.title}`;
+                const label = data.id === 'comparativa' ? 'Síntesis' : data.id === 'proceso' ? 'Proceso' : data.id === 'quiz' ? 'Test' : data.title;
+                return `${emojis[data.id] || ''} ${label}`;
+            };
+
+            useEffect(() => {
+                if (swiperRef.current && !swiperInstanceRef.current) {
+                    swiperInstanceRef.current = new Swiper(swiperRef.current, {
+                        slidesPerView: 'auto',
+                        spaceBetween: 10,
+                        freeMode: true,
+                        centeredSlides: true,
+                        slideToClickedSlide: true,
+                    });
+                }
+            }, []);
+            
+            useEffect(() => {
+                const tabs = document.querySelectorAll('.main-tab-btn');
+                tabs.forEach((tab, index) => {
+                    const tabId = tab.getAttribute('href').substring(1);
+                    if (tabId === activeTab) {
+                        tab.classList.add('active-main-tab');
+                        if (swiperInstanceRef.current) {
+                            swiperInstanceRef.current.slideTo(index);
+                        }
+                    } else {
+                        tab.classList.remove('active-main-tab');
+                    }
+                });
+            }, [activeTab]);
+
+            return (
+                <header className="bg-brand-card-bg sticky top-0 z-40 shadow-soft">
+                    <div className="container mx-auto px-6">
+                        <div className="flex justify-center items-center py-4">
+                            <h1 className="text-xl font-bold text-brand-text-primary">Explorador Psicoanalítico</h1>
+                        </div>
+                        <nav ref={swiperRef} className="swiper border-b border-gray-200">
+                            <div className="swiper-wrapper">
+                                {Object.values(appData).map((data, index) => (
+                                    <div key={data.id} className="swiper-slide !w-auto" onClick={() => setActiveTab(data.id)}>
+                                        <a href={`#${data.id}`} 
+                                           className="main-tab-btn nav-link block text-center py-3 px-4 border-b-2 border-transparent whitespace-nowrap  hover:text-brand-text-primary">
+                                            {getTabLabel(data)}
+                                        </a>
+                                    </div>
+                                ))}
+                            </div>
+                        </nav>
+                    </div>
+                </header>
+            );
+        }
+        
+        function ChatWindow({ isOpen, onClose, chatHistory, setChatHistory, isInitialLoading }) {
+            const [input, setInput] = useState('');
+            const [isLoading, setIsLoading] = useState(false);
+            const [buttonLoading, setButtonLoading] = useState({});
+            const [showSettings, setShowSettings] = useState(false);
+            const [showClearConfirm, setShowClearConfirm] = useState(false);
+            const messagesEndRef = useRef(null);
+
+            const clearChat = async () => {
+                // Clear stored history first
+                try { sessionStorage.removeItem('psicoapp_chat_history'); } catch (e) {}
+
+                // Recreate the initial system prompt and initial user hello
+                const systemPrompt = "Actúa como un psicólogo experto y tutor en la técnica psicoanalítica, basándote en el libro 'Compendio de técnica psicoanalítica, Con su aplicaciön a la psicoterapia' de Juan Manzano, Francisco Palacio Espasa y Adela Abella. Tu objetivo es guiar a un estudiante a través de todos los conceptos de la PRIMERA PARTE 'LOS CONCEPTOS FUNDAMENTALES DE LA TEORÍA DE LA TÉCNICA PSICOANALÍTICA Y LA PRÁCTICA QUE DE ELLA DERIVA' del libro de manera estructurada y conversacional. Inicia la conversación con un saludo y una pregunta sobre el primer tema: 'El Marco Psicoanalítico (setting)'. A partir de la respuesta del usuario, guíalo lógicamente a través de todos los temas: Marco (setting), Transferencia, Contratransferencia, Interpretación, Construcción, y El proceso psiconalítico y la finalización. Haz preguntas, pide opiniones, y si el usuario se equivoca, corrígelo de forma didáctica y alentadora. Si la respuesta es correcta, afírmalo y profundiza. Mantén un tono académico pero accesible y respuestas concisas para fomentar el diálogo.";
+
+                const initialHistory = [
+                    { role: 'system', parts: [{ text: systemPrompt }] },
+                    { role: 'user', parts: [{ text: 'Hola' }] }
+                ];
+
+                // Show the initial messages immediately while we fetch the assistant greeting
+                setChatHistory(initialHistory);
+
+                // Fetch assistant initial reply to display the full initial exchange
+                try {
+                    setIsLoading(true);
+                    const { text: aiResponse, history: updatedHistory } = await GeminiAPI.call(initialHistory);
+                    setChatHistory(updatedHistory);
+                } catch (err) {
+                    // If the assistant call fails, leave the initial history and show an error model message
+                    setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: 'No pude iniciar el chat en este momento. Intenta de nuevo.' }] }]);
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            const exportChatAsTxt = () => {
+                try {
+                    const lines = chatHistory.map(m => {
+                        const role = m.role;
+                        const text = (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '';
+                        return `${role.toUpperCase()}: ${text}`;
+                    });
+                    const content = lines.join('\n\n');
+                    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'chat_export.txt';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                } catch (e) {
+                    console.error('Error exporting chat', e);
+                }
+            };
+
+            // Heurística simple para detectar si el usuario envió una pregunta
+            const isQuestion = (text) => {
+                if (!text) return false;
+                const t = text.trim();
+                // Pregunta si contiene signo de interrogación o inicia con palabras interrogativas
+                const interrogatives = /^(¿|\?|que |qué |como |cómo |por qué|por que|cuándo|cuando|dónde|donde|quién|quien|cuál|cual)\b/i;
+                return /\?/.test(t) || interrogatives.test(t.toLowerCase());
+            };
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(scrollToBottom, [chatHistory]);
+
+            const handleSend = async (e) => {
+                e.preventDefault();
+                if (!input.trim() || isLoading) return;
+
+                const userText = input;
+                const newUserMessage = { role: 'user', parts: [{ text: userText }] };
+                const historyWithUserMsg = [...chatHistory, newUserMessage];
+                // Mostrar inmediatamente el mensaje del usuario
+                setChatHistory(historyWithUserMsg);
+                setInput('');
+                setIsLoading(true);
+
+                // Primera llamada: responder a la pregunta/entrada del usuario
+                const { text: aiResponse, history: finalHistory } = await GeminiAPI.call(historyWithUserMsg);
+                setChatHistory(finalHistory);
+
+                // Si la entrada del usuario parece una pregunta, solicitar al asistente que retome el hilo
+                if (isQuestion(userText)) {
+                    const continuationPrompt = "Después de responder brevemente a la pregunta anterior, retoma el hilo normal de la conversación y formula la siguiente pregunta o comentario que corresponda al plan de enseñanza sobre 'El Marco Psicoanalítico (setting)', siguiendo el orden: Marco, Transferencia, Contratransferencia, Interpretación, Construcción, Proceso y Finalización. Mantén un tono académico y accesible, y haz la transición de forma natural.";
+                    // Llamada adicional para obtener la continuación del hilo.
+                    try {
+                        const { text: continuationText, history: continuationHistory } = await GeminiAPI.call(finalHistory, { extraSystem: continuationPrompt });
+                        // Actualizar con el historial que incluye la continuación (solo la respuesta del modelo será añadida)
+                        setChatHistory(continuationHistory);
+                    } catch (err) {
+                        // Si falla la continuación, dejar el historial en la respuesta original y añadir aviso
+                        setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: 'No pude retomar el hilo en este momento. Por favor, intenta continuar manualmente.' }] }]);
+                    }
+                }
+
+                setIsLoading(false);
+            };
+
+            // Botón: Explicación más corta
+            const handleShorter = async (msgIndex) => {
+                // mark loading for this button (keyed by msgIndex)
+                setButtonLoading(prev => ({ ...prev, [msgIndex]: 'shorter' }));
+                const prompt = 'Dame una explicación más corta de lo anterior.';
+
+                // build a new user message and send full current history + this prompt to preserve context
+                const newUserMessage = { role: 'user', parts: [{ text: prompt }] };
+                const historyForCall = [...chatHistory, newUserMessage];
+
+                // optimistically add the user message to UI
+                setChatHistory(historyForCall);
+
+                try {
+                    const { text: aiResponse, history: finalHistory } = await GeminiAPI.call(historyForCall);
+                    // GeminiAPI returns updated history (including model reply) — use it
+                    setChatHistory(finalHistory);
+                } catch (err) {
+                    // on error, append an error message so user sees failure
+                    setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: 'No pude generar la versión corta. Intenta de nuevo.' }] }]);
+                } finally {
+                    setButtonLoading(prev => ({ ...prev, [msgIndex]: null }));
+                }
+            };
+
+            // Botón: Explica para un niño de 12 años
+            const handleForKid = async (msgIndex) => {
+                setButtonLoading(prev => ({ ...prev, [msgIndex]: 'kid' }));
+                const prompt = 'Explica lo anterior para un niño de 12 años.';
+
+                const newUserMessage = { role: 'user', parts: [{ text: prompt }] };
+                const historyForCall = [...chatHistory, newUserMessage];
+
+                setChatHistory(historyForCall);
+
+                try {
+                    const { text: aiResponse, history: finalHistory } = await GeminiAPI.call(historyForCall);
+                    setChatHistory(finalHistory);
+                } catch (err) {
+                    setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: 'No pude generar la explicación para niño. Intenta de nuevo.' }] }]);
+                } finally {
+                    setButtonLoading(prev => ({ ...prev, [msgIndex]: null }));
+                }
+            };
+
+            // Contador de respuestas AI para indexar los botones
+            let aiMsgCount = -1;
+
+            // Heurística para detectar si un mensaje del modelo es una explicación temática
+            const topicKeywords = ['marco','transferencia','contratransferencia','interpretación','interpretacion','construcción','construccion','proceso','finalización','finalizacion'];
+            const isTopicExplanation = (text) => {
+                if (!text) return false;
+                const lower = text.toLowerCase();
+                return topicKeywords.some(k => lower.includes(k));
+            };
+
+            // Formatea texto de respuesta del modelo: reemplaza **texto** por un badge azul y mantiene saltos de línea; además reemplaza '###' por un símbolo
+            const formatModelText = (text) => {
+                if (!text) return '';
+                // Reemplaza pares de **texto** por un badge azul con texto blanco
+                let withBadges = text.replace(/\*\*(.+?)\*\*/g, '<span class="inline-block bg-violet-800 text-white px-2 py-0.5 rounded-md text-xs font-semibold">$1</span>');
+                // Reemplaza '###' por un símbolo visual
+                withBadges = withBadges.replace(/###/g, '🔹');
+                return withBadges.replace(/\n/g, '<br>');
+            };
+
+            return (
+                <div className={`fixed bottom-24 right-4 sm:right-8 w-[90vw] max-w-md h-[70vh] max-h-[600px] bg-brand-card-bg rounded-2xl shadow-card flex flex-col transition-transform duration-300 ${isOpen ? 'scale-100' : 'scale-0'} origin-bottom-right z-50`}>
+                    {/* Settings icon placed at top-right of the chat window */}
+                    <div className="absolute top-2 right-2 z-50 flex items-center gap-2">
+                        <div className="relative">
+                            <button id="chat-settings-btn" onClick={() => setShowSettings(prev => !prev)} className=" hover:text-brand-text-primary p-1 rounded-full bg-white shadow-sm">
+                                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" height="26px" width="26px" xmlns="http://www.w3.org/2000/svg"><circle cx="256" cy="256" r="48"></circle><path d="m470.39 300-.47-.38-31.56-24.75a16.11 16.11 0 0 1-6.1-13.33v-11.56a16 16 0 0 1 6.11-13.22L469.92 212l.47-.38a26.68 26.68 0 0 0 5.9-34.06l-42.71-73.9a1.59 1.59 0 0 1-.13-.22A26.86 26.86 0 0 0 401 92.14l-.35.13-37.1 14.93a15.94 15.94 0 0 1-14.47-1.29q-4.92-3.1-10-5.86a15.94 15.94 0 0 1-8.19-11.82l-5.59-39.59-.12-.72A27.22 27.22 0 0 0 298.76 26h-85.52a26.92 26.92 0 0 0-26.45 22.39l-.09.56-5.57 39.67a16 16 0 0 1-8.13 11.82 175.21 175.21 0 0 0-10 5.82 15.92 15.92 0 0 1-14.43 1.27l-37.13-15-.35-.14a26.87 26.87 0 0 0-32.48 11.34l-.13.22-42.77 73.95a26.71 26.71 0 0 0 5.9 34.1l.47.38 31.56 24.75a16.11 16.11 0 0 1 6.1 13.33v11.56a16 16 0 0 1-6.11 13.22L42.08 300l-.47.38a26.68 26.68 0 0 0-5.9 34.06l42.71 73.9a1.59 1.59 0 0 1 .13.22 26.86 26.86 0 0 0 32.45 11.3l.35-.13 37.07-14.93a15.94 15.94 0 0 1 14.47 1.29q4.92 3.11 10 5.86a15.94 15.94 0 0 1 8.19 11.82l5.56 39.59.12.72A27.22 27.22 0 0 0 213.24 486h85.52a26.92 26.92 0 0 0 26.45-22.39l.09-.56 5.57-39.67a16 16 0 0 1 8.18-11.82c3.42-1.84 6.76-3.79 10-5.82a15.92 15.92 0 0 1 14.43-1.27l37.13 14.95.35.14a26.85 26.85 0 0 0 32.48-11.34 2.53 2.53 0 0 1 .13-.22l42.71-73.89a26.7 26.7 0 0 0-5.89-34.11zm-134.48-40.24a80 80 0 1 1-83.66-83.67 80.21 80.21 0 0 1 83.66 83.67z"></path></svg>
+                            </button>
+                            {showSettings && (
+                                <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg p-2 z-50 text-left">
+                                    <button onClick={() => { setShowClearConfirm(true); setShowSettings(false); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded flex items-center gap-2">
+                                        <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" height="18" width="18" xmlns="http://www.w3.org/2000/svg" className="inline-block ">
+                                            <path d="M6.45455 19L2 22.5V4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V18C22 18.5523 21.5523 19 21 19H6.45455ZM4 18.3851L5.76282 17H20V5H4V18.3851ZM13.4142 11L15.8891 13.4749L14.4749 14.8891L12 12.4142L9.52513 14.8891L8.11091 13.4749L10.5858 11L8.11091 8.52513L9.52513 7.11091L12 9.58579L14.4749 7.11091L15.8891 8.52513L13.4142 11Z"></path>
+                                        </svg>
+                                        <span>Borrar todo el chat</span>
+                                    </button>
+                                    <button onClick={() => { exportChatAsTxt(); setShowSettings(false); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded flex items-center gap-2">
+                                        <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" height="25" width="25" xmlns="http://www.w3.org/2000/svg" className="inline-block ">
+                                            <path fill="none" stroke-width="2" d="M4.99787498,8.99999999 L4.99787498,0.999999992 L19.4999998,0.999999992 L22.9999998,4.50000005 L23,23 L4,23 M18,1 L18,6 L23,6 M2,12 L7,12 M4.5,12 L4.5,19 M16,12 L21,12 M18.5,12 L18.5,19 M14.5,11.5 L8.5,18.5 M8.5,11.5 L14.5,18.5"></path>
+                                        </svg>
+                                        <span>Exportar todo el chat como .txt</span>
+                                    </button>
+                                </div>
+                            )}
+                        
+                        {showClearConfirm && (
+                            <div className="fixed inset-0 bg-black bg-opacity-50 z-60 flex justify-center items-center p-4" onClick={() => setShowClearConfirm(false)}>
+                                <div className="bg-brand-card-bg rounded-2xl shadow-card w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+                                    <h3 className="text-lg font-bold text-brand-text-primary">Confirmar borrado</h3>
+                                    <p className="mt-4 ">Seguro deseas borrar los mensajes de este chat. Una vez borrados no se podrán recuperar.</p>
+                                    <div className="mt-6 flex justify-end gap-3">
+                                        <button onClick={() => setShowClearConfirm(false)} className="px-4 py-2 rounded-md bg-gray-100 hover:bg-gray-200">Cancelar</button>
+                                        <button onClick={async () => { await clearChat(); setShowClearConfirm(false); }} className="px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700">Borrar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        </div>
+                        <button onClick={onClose} className=" hover:text-brand-text-primary p-1 rounded-full bg-white shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-white p-1 rounded-full shadow-md">
+                        <div className="w-14 h-14 bg-brand-purple-light rounded-full flex items-center justify-center text-3xl">
+                            🧔🏻
+                        </div>
+                    </div>
+                    <header className="flex items-center justify-between pt-10 p-4 border-b border-gray-200 relative">
+                        <h3 className="text-lg font-bold text-brand-text-primary text-center w-full">Tutor Psicoanalítico</h3>
+                    </header>
+                    <div className="flex-1 p-4 overflow-y-auto">
+                        {chatHistory.filter(m => m.role !== 'system').map((msg, index) => {
+                            if (msg.role === 'model') aiMsgCount++;
+                            return (
+                                <div key={index} className={`flex flex-col gap-1 ${msg.role === 'user' ? 'items-end' : 'items-start'} mb-4`}>
+                                    <div className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                        {msg.role === 'model' && (
+                                            <div className="w-8 h-8 bg-brand-purple-light rounded-full flex items-center justify-center text-lg flex-shrink-0">
+                                                🧔🏻
+                                            </div>
+                                        )}
+                                        <div className={`chat-bubble rounded-2xl py-2 px-4 max-w-xs lg:max-w-md ${msg.role === 'user' ? 'user' : 'ai'}`} dangerouslySetInnerHTML={{ __html: msg.role === 'user' ? msg.parts[0].text.replace(/\n/g, '<br>') : formatModelText(msg.parts[0].text) }}></div>
+                                    </div>
+                                    {msg.role === 'model' && isTopicExplanation(msg.parts[0]?.text) && (
+                                        <div className="flex gap-2 mt-1">
+                                            <button
+                                                className={`text-xs px-3 py-1 rounded-full bg-brand-purple-light text-brand-purple font-semibold hover:bg-brand-purple/20 transition-all ${buttonLoading[aiMsgCount] === 'shorter' ? 'opacity-60 pointer-events-none' : ''}`}
+                                                onClick={() => handleShorter(aiMsgCount)}
+                                                disabled={buttonLoading[aiMsgCount] === 'shorter'}
+                                            >
+                                                {buttonLoading[aiMsgCount] === 'shorter' ? 'Cargando...' : 'Explicación más corta'}
+                                            </button>
+                                            <button
+                                                className={`text-xs px-3 py-1 rounded-full bg-brand-purple-light text-brand-purple font-semibold hover:bg-brand-purple/20 transition-all ${buttonLoading[aiMsgCount] === 'kid' ? 'opacity-60 pointer-events-none' : ''}`}
+                                                onClick={() => handleForKid(aiMsgCount)}
+                                                disabled={buttonLoading[aiMsgCount] === 'kid'}
+                                            >
+                                                {buttonLoading[aiMsgCount] === 'kid' ? 'Cargando...' : 'Explica mas sencilla'}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                        {(isLoading || isInitialLoading) && (
+                            <div className="flex justify-start mb-4">
+                                 <div className="w-8 h-8 bg-brand-purple-light rounded-full flex items-center justify-center text-lg flex-shrink-0">
+                                    🧔🏻
+                                </div>
+                                <div className="chat-bubble ai rounded-2xl py-2 px-4"><div className="loader !w-5 !h-5 !border-2"></div></div>
+                            </div>
+                        )}
+                        <div ref={messagesEndRef} />
+                    </div>
+                    <form onSubmit={handleSend} className="p-4 border-t border-gray-200">
+                        <div className="flex items-center bg-brand-bg rounded-xl">
+                            <input 
+                                type="text"
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                placeholder="Escribe tu respuesta..."
+                                className="w-full bg-transparent p-3 text-brand-text-primary focus:outline-none"
+                            />
+                            <button type="submit" className="p-3 text-brand-purple hover:bg-brand-purple-light rounded-full transition-colors">
+                                <i className="ph-paper-plane-tilt-fill text-2xl"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            );
+        }
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('estructura');
+            const [isChatOpen, setIsChatOpen] = useState(false);
+            const [chatHistory, setChatHistory] = useState([]);
+            const [isChatLoading, setIsChatLoading] = useState(false);
+            const chatInitiated = useRef(false);
+
+            useEffect(() => {
+                const savedHistory = sessionStorage.getItem('psicoapp_chat_history');
+                if (savedHistory) {
+                    setChatHistory(JSON.parse(savedHistory));
+                    chatInitiated.current = true;
+                }
+            }, []);
+
+            useEffect(() => {
+                sessionStorage.setItem('psicoapp_chat_history', JSON.stringify(chatHistory));
+            }, [chatHistory]);
+
+            const startChat = async () => {
+                const systemPrompt = "Actúa como un psicólogo experto y tutor en la técnica psicoanalítica, basándote en el libro 'Compendio de técnica psicoanalítica, Con su aplicaciön a la psicoterapia' de Juan Manzano, Francisco Palacio Espasa y Adela Abella. Tu objetivo es guiar a un estudiante a través de todos los conceptos de la PRIMERA PARTE 'LOS CONCEPTOS FUNDAMENTALES DE LA TEORÍA DE LA TÉCNICA PSICOANALÍTICA Y LA PRÁCTICA QUE DE ELLA DERIVA' del libro de manera estructurada y conversacional. Inicia la conversación con un saludo y una pregunta sobre el primer tema: 'El Marco Psicoanalítico (setting)'. A partir de la respuesta del usuario, guíalo lógicamente a través de todos los temas: Marco (setting), Transferencia, Contratransferencia, Interpretación, Construcción, y El proceso psiconalítico y la finalización. Haz preguntas, pide opiniones, y si el usuario se equivoca, corrígelo de forma didáctica y alentadora. Si la respuesta es correcta, afírmalo y profundiza. Mantén un tono académico pero accesible y respuestas concisas para fomentar el diálogo.";
+                
+                setIsChatLoading(true);
+                const initialHistory = [
+                    { role: 'system', parts: [{ text: systemPrompt }] },
+                    { role: 'user', parts: [{ text: "Hola" }] }
+                ];
+                
+                const { text: aiResponse, history: updatedHistory } = await GeminiAPI.call(initialHistory);
+                setChatHistory(updatedHistory);
+                setIsChatLoading(false);
+                chatInitiated.current = true;
+            };
+
+            const toggleChat = () => {
+                const willOpen = !isChatOpen;
+                setIsChatOpen(willOpen);
+                if (willOpen && !chatInitiated.current) {
+                    startChat();
+                }
+            };
+
+            return (
+                <>
+                    <Header activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <main className="container mx-auto px-6">
+                        {Object.values(appData).map(data => (
+                            <ContentSection key={data.id} data={data} isVisible={activeTab === data.id} />
+                        ))}
+                    </main>
+                    <footer className="text-center p-6 mt-8 bg-brand-card-bg border-t border-gray-200">
+                        <p className="text-sm ">Aplicación generada a partir del texto "Los Conceptos Fundamentales de la Técnica Psicoanalítica". Funcionalidades de IA por Gemini.</p>
+                    </footer>
+                    <button onClick={toggleChat} className="fixed bottom-8 right-8 bg-violet-800 text-white w-16 h-16 rounded-full shadow-lg flex items-center justify-center z-50 transition-transform hover:scale-110">
+                         <span className="text-3xl">🧔🏻</span>
+                    </button>
+                    <ChatWindow isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} chatHistory={chatHistory} setChatHistory={setChatHistory} isInitialLoading={isChatLoading} />
+                </>
+            );
+        }
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
